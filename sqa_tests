@@ -1,4 +1,32 @@
 #!/bin/bash
+# SQA test entrypoint for TDP: invoked from the repository root, must leave a
+# fresh JUnit report at ./test_results.xml. Exit 0 includes reported test
+# failures (they appear as FAILED testcases in the XML); nonzero is reserved
+# for operational failures.
+
 set -eu
 
-./tests/sqa/model-active
+REPORT="test_results.xml"
+rm -f "$REPORT"
+
+run_pytest() {
+  # pytest: 0 = passed, 1 = test failures reported in the XML, 2-5 = operational.
+  local rc=0
+  cd tests/integration # outside the swallowed command: a failed cd must not read as rc 1
+  uv run --frozen --isolated pytest -vv -ra --junitxml="../../${REPORT}" "$@" || rc=$?
+  if [ "$rc" -ge 2 ]; then
+    rm -f "$REPORT" # don't forward a partial report
+    exit "$rc"
+  fi
+  exit 0
+}
+
+case "${1:-}" in
+  mesh_enabled)
+    shift
+    run_pytest cos/mesh_enabled "$@"
+    ;;
+  *)
+    run_pytest ../sqa/test_model_active.py "$@"
+    ;;
+esac
