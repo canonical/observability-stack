@@ -11,6 +11,12 @@ variable "risk" {
   default     = "stable"
 }
 
+variable "store_url" {
+  description = "Base URL of the Charmhub-compatible store used by the `juju_charm` data source to resolve charm revisions. Defaults to Charmhub when null. Set this to the offline Charmhub mirror in air-gapped environments."
+  type        = string
+  default     = null
+}
+
 variable "model" {
   description = "Model configuration. When `uuid` is set, an existing model is looked up; otherwise a new model is created with the given fields. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/model"
   type = object({
