@@ -11,6 +11,8 @@ myst:
 Information about COS architecture, deployment topology, the Juju model
 layout, and the different stack variants available.
 
+![COS architecture: workloads send telemetry through the OpenTelemetry Collector to Loki, Tempo, and Mimir; Grafana queries it; Alertmanager routes alerts, with COS Alerter as an out-of-band watchdog.](/assets/cos-architecture.svg)
+
 ## Design philosophy
 
 The guiding principles and goals behind the COS architecture.
