@@ -35,7 +35,7 @@ locals {
   # Output below for the solution test to connect jubilant to.
   model_name = "cos"
 
-  # Must match terraform/seaweedfs's "app_name" default: used here as a
+  # Must match seaweedfs-k8s-operator's "app_name" default: used here as a
   # literal to avoid a dependency cycle with module.seaweedfs below.
   seaweedfs_app_name = "seaweedfs"
 
@@ -99,8 +99,9 @@ data "juju_model" "cos" {
 }
 
 module "seaweedfs" {
-  source     = "../../../../terraform/seaweedfs"
+  source     = "git::https://github.com/sed-i/seaweedfs-k8s-operator//terraform"
   app_name   = local.seaweedfs_app_name
+  channel    = "latest/edge"
   model_uuid = data.juju_model.cos.uuid
 
   depends_on = [module.cos]

@@ -38,7 +38,6 @@ module "grafana" {
   revision           = local.revisions.grafana
   storage_directives = var.grafana.storage_directives
   units              = var.grafana.units
-  replace_triggers   = [terraform_data.grafana_litestream_resource.id]
 }
 
 module "loki_coordinator" {
@@ -216,7 +215,7 @@ module "opentelemetry_collector" {
 }
 
 module "seaweedfs" {
-  source = "git::https://github.com/canonical/observability-stack//terraform/seaweedfs"
+  source = "git::https://github.com/sed-i/seaweedfs-k8s-operator//terraform"
   count  = var.storage_backend == "seaweedfs" ? 1 : 0
 
   app_name           = var.seaweedfs.app_name
