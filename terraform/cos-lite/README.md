@@ -15,7 +15,6 @@ This is a Terraform module facilitating the deployment of the COS Lite solution,
 | Name | Version |
 | ---- | ------- |
 | <a name="provider_juju"></a> [juju](#provider\_juju) | >= 1.4.0 |
-| <a name="provider_terraform"></a> [terraform](#provider\_terraform) | n/a |
 
 ## Modules
 

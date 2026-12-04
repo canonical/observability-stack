@@ -58,3 +58,16 @@ data "juju_charm" "traefik_info" {
 
 # -------------- # State migrations -------------- #
 # There are currently none ...
+
+# moved {
+#   from = module.foo
+#   to   = module.foo[0]
+# }
+
+# -------------- # Replace triggers -------------- #
+
+# There are currently none ...
+
+# resource "terraform_data" "foo" {
+#   triggers_replace ...
+# }
