@@ -1,7 +1,7 @@
 mock_provider "juju" {}
 
 variables {
-  s3_integrator = {
+  s3_connection = {
     endpoint   = "https://s3.example.com"
     access_key = "mock"
     secret_key = "mock"

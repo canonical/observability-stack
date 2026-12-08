@@ -55,7 +55,7 @@ module "cos" {
   external_certificates_offer_url = "admin/${var.ca_model}.self-signed-certificates-certificates"
   external_ca_cert_offer_url      = "admin/${var.ca_model}.self-signed-certificates-send-ca-cert"
 
-  s3_integrator = {
+  s3_connection = {
     endpoint   = var.s3_endpoint
     access_key = var.s3_access_key
     secret_key = var.s3_secret_key

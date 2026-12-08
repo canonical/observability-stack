@@ -83,7 +83,7 @@ Set up the necessary infrastructure and Juju controller on AWS using the `aws-in
 
 2. [Deploy COS on the freshly created infra](../cos/README.md#deploy-cos-on-aws-eks)
 
-Use the output from step 1 to deploy COS on top of your provisioned infrastructure using the `cos` module.
+Use the output from step 1 to deploy COS on top of your provisioned infrastructure using the `cos` module. Map `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to the corresponding `s3_connection` fields, and map the three bucket outputs to `s3_connection.buckets`. Keep the credentials private.
 
 #### Option 2: Automated via `just`
 

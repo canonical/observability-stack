@@ -23,7 +23,7 @@ cos action:
     #!/usr/bin/env bash
     set -euo pipefail
     # Read the AWS state outputs and encode them as one COS input object.
-    s3_integrator=$(terraform output -json | jq -ce '
+    s3_connection=$(terraform output -json | jq -ce '
       def required($key):
         .[$key].value | if type == "string" and length > 0 then . else error("Missing Terraform output: " + $key) end;
       {
@@ -37,7 +37,7 @@ cos action:
         }
     }')
     model_uuid=$(juju show-model "$(terraform output -raw cos_model)" --format=json | jq -er '.[]."model-uuid"')
-    TF_VAR_s3_integrator="$s3_integrator" terraform -chdir=../cos {{ action }} \
+    TF_VAR_s3_connection="$s3_connection" terraform -chdir=../cos {{ action }} \
         -var="model={uuid=\"$model_uuid\"}" \
         -var="risk=edge" \
         -var="grafana={units=1}" \

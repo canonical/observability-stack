@@ -1,7 +1,7 @@
 mock_provider "juju" {}
 
 variables {
-  s3_integrator           = { endpoint = "https://s3.example.com", access_key = "foo", secret_key = "foo" }
+  s3_connection           = { endpoint = "https://s3.example.com", access_key = "foo", secret_key = "foo" }
   grafana                 = { storage_directives = { "foo" = "1G" } }
   loki_worker             = { write_storage_directives = { "foo" = "1G" } }
   mimir_worker            = { write_storage_directives = { "foo" = "1G" }, backend_storage_directives = { "foo" = "1G" } }

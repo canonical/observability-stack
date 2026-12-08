@@ -35,7 +35,7 @@ module "cos" {
   risk         = "edge"
   internal_tls = false
 
-  s3_integrator = {
+  s3_connection = {
     endpoint   = var.s3_endpoint
     access_key = var.s3_access_key
     secret_key = var.s3_secret_key

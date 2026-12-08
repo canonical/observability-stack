@@ -88,11 +88,11 @@ module "loki" {
   s3_bucket                        = try(local.s3_buckets.loki, null)
   s3_integrator_base               = local.bases.s3_integrator
   s3_integrator_channel            = local.channels.s3_integrator
-  s3_integrator_config             = var.s3_integrator_application.config
-  s3_integrator_constraints        = var.s3_integrator_application.constraints
+  s3_integrator_config             = var.s3_integrator.config
+  s3_integrator_constraints        = var.s3_integrator.constraints
   s3_integrator_revision           = local.revisions.s3_integrator
-  s3_integrator_storage_directives = var.s3_integrator_application.storage_directives
-  s3_integrator_units              = var.s3_integrator_application.units
+  s3_integrator_storage_directives = var.s3_integrator.storage_directives
+  s3_integrator_units              = var.s3_integrator.units
   coordinator_config               = var.loki_coordinator.config
   coordinator_constraints          = var.loki_coordinator.constraints
   coordinator_resources            = var.loki_coordinator.resources
@@ -117,11 +117,11 @@ module "mimir" {
   s3_bucket                        = try(local.s3_buckets.mimir, null)
   s3_integrator_base               = local.bases.s3_integrator
   s3_integrator_channel            = local.channels.s3_integrator
-  s3_integrator_config             = var.s3_integrator_application.config
-  s3_integrator_constraints        = var.s3_integrator_application.constraints
+  s3_integrator_config             = var.s3_integrator.config
+  s3_integrator_constraints        = var.s3_integrator.constraints
   s3_integrator_revision           = local.revisions.s3_integrator
-  s3_integrator_storage_directives = var.s3_integrator_application.storage_directives
-  s3_integrator_units              = var.s3_integrator_application.units
+  s3_integrator_storage_directives = var.s3_integrator.storage_directives
+  s3_integrator_units              = var.s3_integrator.units
   coordinator_config               = merge(var.mimir_coordinator.config, { "max_global_exemplars_per_user" = "100000" })
   coordinator_constraints          = var.mimir_coordinator.constraints
   coordinator_resources            = var.mimir_coordinator.resources
@@ -175,11 +175,11 @@ module "tempo" {
   s3_bucket                        = try(local.s3_buckets.tempo, null)
   s3_integrator_base               = local.bases.s3_integrator
   s3_integrator_channel            = local.channels.s3_integrator
-  s3_integrator_config             = var.s3_integrator_application.config
-  s3_integrator_constraints        = var.s3_integrator_application.constraints
+  s3_integrator_config             = var.s3_integrator.config
+  s3_integrator_constraints        = var.s3_integrator.constraints
   s3_integrator_revision           = local.revisions.s3_integrator
-  s3_integrator_storage_directives = var.s3_integrator_application.storage_directives
-  s3_integrator_units              = var.s3_integrator_application.units
+  s3_integrator_storage_directives = var.s3_integrator.storage_directives
+  s3_integrator_units              = var.s3_integrator.units
   coordinator_config               = var.tempo_coordinator.config
   coordinator_constraints          = var.tempo_coordinator.constraints
   coordinator_resources            = var.tempo_coordinator.resources

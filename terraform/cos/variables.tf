@@ -146,8 +146,8 @@ variable "ingress" {
 
 # -------------- # S3 storage configuration --------------
 
-variable "s3_integrator" {
-  description = "Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3_integrator or s3_provider."
+variable "s3_connection" {
+  description = "Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3_connection or s3_provider."
   type = object({
     endpoint   = string
     access_key = string
@@ -162,24 +162,24 @@ variable "s3_integrator" {
   sensitive = true
 
   validation {
-    condition     = (var.s3_integrator != null) != (var.s3_provider != null)
-    error_message = "Set exactly one of s3_integrator or s3_provider."
+    condition     = (var.s3_connection != null) != (var.s3_provider != null)
+    error_message = "Set exactly one of s3_connection or s3_provider."
   }
 
   validation {
-    condition = var.s3_integrator == null ? true : alltrue([
-      for value in [var.s3_integrator.endpoint, var.s3_integrator.access_key, var.s3_integrator.secret_key] :
+    condition = var.s3_connection == null ? true : alltrue([
+      for value in [var.s3_connection.endpoint, var.s3_connection.access_key, var.s3_connection.secret_key] :
       try(trimspace(value) != "", false)
     ])
-    error_message = "s3_integrator requires a non-empty endpoint, access_key, and secret_key."
+    error_message = "s3_connection requires a non-empty endpoint, access_key, and secret_key."
   }
 
   validation {
-    condition = var.s3_integrator == null ? true : (
-      alltrue([for bucket in values(var.s3_integrator.buckets) : trimspace(bucket) != ""]) &&
-      length(distinct(values(var.s3_integrator.buckets))) == 3
+    condition = var.s3_connection == null ? true : (
+      alltrue([for bucket in values(var.s3_connection.buckets) : trimspace(bucket) != ""]) &&
+      length(distinct(values(var.s3_connection.buckets))) == 3
     )
-    error_message = "s3_integrator must use three distinct, non-empty bucket names."
+    error_message = "s3_connection must use three distinct, non-empty bucket names."
   }
 }
 
@@ -364,7 +364,7 @@ variable "ssc" {
   description = "Application configuration for Self-signed-certificates. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
-variable "s3_integrator_application" {
+variable "s3_integrator" {
   type = object({
     config             = optional(map(string), {})
     constraints        = optional(string, "arch=amd64")
@@ -379,9 +379,9 @@ variable "s3_integrator_application" {
   validation {
     condition = alltrue([
       for key in ["endpoint", "bucket", "credentials", "access-key", "secret-key"] :
-      !contains(keys(var.s3_integrator_application.config), key)
+      !contains(keys(var.s3_integrator.config), key)
     ])
-    error_message = "Set S3 connection details and buckets through s3_integrator, not s3_integrator_application.config."
+    error_message = "Set S3 connection details and buckets through s3_connection, not s3_integrator.config."
   }
 }
 

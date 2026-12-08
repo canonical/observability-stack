@@ -60,8 +60,8 @@ This is a Terraform module facilitating the deployment of the COS solution, usin
 | <a name="input_opentelemetry_collector"></a> [opentelemetry\_collector](#input\_opentelemetry\_collector) | Application configuration for OpenTelemetry Collector. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "otelcol")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_postgresql_offer_url"></a> [postgresql\_offer\_url](#input\_postgresql\_offer\_url) | A Juju offer URL (e.g. admin/postgresql.database) of a PostgreSQL service providing the 'postgresql\_client' integration for applications to connect to the database. | `string` | `null` | no |
 | <a name="input_risk"></a> [risk](#input\_risk) | Risk level that the applications are (unless overwritten by individual channels) deployed from | `string` | `"edge"` | no |
-| <a name="input_s3_integrator"></a> [s3\_integrator](#input\_s3\_integrator) | Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3\_integrator or s3\_provider. | <pre>object({<br/>    endpoint   = string<br/>    access_key = string<br/>    secret_key = string<br/>    buckets = optional(object({<br/>      loki  = optional(string, "loki")<br/>      mimir = optional(string, "mimir")<br/>      tempo = optional(string, "tempo")<br/>    }), {})<br/>  })</pre> | `null` | no |
-| <a name="input_s3_integrator_application"></a> [s3\_integrator\_application](#input\_s3\_integrator\_application) | Application configuration for COS-managed S3 integrators. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
+| <a name="input_s3_connection"></a> [s3\_connection](#input\_s3\_connection) | Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3\_connection or s3\_provider. | <pre>object({<br/>    endpoint   = string<br/>    access_key = string<br/>    secret_key = string<br/>    buckets = optional(object({<br/>      loki  = optional(string, "loki")<br/>      mimir = optional(string, "mimir")<br/>      tempo = optional(string, "tempo")<br/>    }), {})<br/>  })</pre> | `null` | no |
+| <a name="input_s3_integrator"></a> [s3\_integrator](#input\_s3\_integrator) | Application configuration for COS-managed S3 integrators. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
 | <a name="input_s3_provider"></a> [s3\_provider](#input\_s3\_provider) | An existing S3 provider application in the COS model or an offer from another model on the same controller. Set app\_name or offer\_url, not both; optionally specify the provider's relation\_endpoint. | <pre>object({<br/>    app_name          = optional(string)<br/>    offer_url         = optional(string)<br/>    relation_endpoint = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_ssc"></a> [ssc](#input\_ssc) | Application configuration for Self-signed-certificates. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "ca")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
 | <a name="input_store_url"></a> [store\_url](#input\_store\_url) | Base URL of the Charmhub-compatible store used by the `juju_charm` data source to resolve charm revisions. Defaults to Charmhub when null. Set this to the offline Charmhub mirror in air-gapped environments. | `string` | `null` | no |
@@ -106,7 +106,7 @@ module "cos" {
 
 ### Deploy from the module root
 
-Set exactly one of `s3_integrator` or `s3_provider` in a private variable file, then run `terraform apply -var-file=storage.tfvars` from `terraform/cos`. The storage choice and, for managed integrators, the endpoint must be known at plan time. Do not commit real credentials.
+Set exactly one of `s3_connection` or `s3_provider` in a private variable file, then run `terraform apply -var-file=storage.tfvars` from `terraform/cos`. The storage choice and, for managed integrators, the endpoint must be known at plan time. Do not commit real credentials.
 
 ### Deploy as a child module
 
@@ -137,13 +137,15 @@ module "cos" {
   source  = "git::https://github.com/canonical/observability-stack//terraform/cos"
   grafana = { units = 1 } # Set postgresql_offer_url to run multiple Grafana units.
 
-  s3_integrator = {
+  s3_connection = {
     endpoint   = "https://s3.example.com"
     access_key = var.s3_access_key
     secret_key = var.s3_secret_key
   }
 }
 ```
+
+Use `s3_connection.buckets` to override the default bucket names (`loki`, `mimir`, and `tempo`). Use `s3_integrator` for managed integrator charm application settings such as `config` and `revision`.
 
 Then, use terraform to deploy the module:
 
@@ -154,7 +156,7 @@ terraform apply
 
 ### Use an existing S3 provider
 
-To skip the managed integrators, omit `s3_integrator` and set `s3_provider`. COS relates the provider to all three coordinators. It does not deploy the provider, configure its buckets, or create its offer. Make sure the provider supplies separate buckets for Loki, Mimir, and Tempo and advertises an S3 endpoint reachable from the COS model.
+To skip the managed integrators, omit `s3_connection` and set `s3_provider`. COS relates the provider to all three coordinators. It does not deploy the provider, configure its buckets, or create its offer. Make sure the provider supplies separate buckets for Loki, Mimir, and Tempo and advertises an S3 endpoint reachable from the COS model.
 
 For an existing application in the same model:
 
@@ -177,7 +179,7 @@ Set `relation_endpoint` explicitly if the provider or offer has more than one co
 
 ### Upgrade the S3 inputs
 
-Move `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to `s3_integrator.endpoint`, `s3_integrator.access_key`, and `s3_integrator.secret_key`. Move any `loki_bucket`, `mimir_bucket`, or `tempo_bucket` override under `s3_integrator.buckets` using the respective `loki`, `mimir`, or `tempo` key. Keep existing bucket names during an upgrade. Rename any previous `s3_integrator` application tuning object to `s3_integrator_application`.
+Move the old flat inputs `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to `s3_connection.endpoint`, `s3_connection.access_key`, and `s3_connection.secret_key`. Move any `loki_bucket`, `mimir_bucket`, or `tempo_bucket` override under `s3_connection.buckets` using the respective `loki`, `mimir`, or `tempo` key. Keep existing bucket names during an upgrade. Existing `s3_integrator` charm application tuning stays under `s3_integrator` and does not need to be renamed.
 
 The component modules move Terraform state addresses for existing distributed workers, their coordinator relations, and managed S3 resources. First upgrade without changing the topology or storage provider and review the plan for unexpected replacements. Switching to monolithic workers or external storage is a separate change, not a state-only migration.
 
@@ -223,9 +225,10 @@ In order to deploy COS on AWS, update the `cloud` input of the `cos` module to `
 
 ```hcl
 module "cos" {
-  source        = "git::https://github.com/canonical/observability-stack//terraform/cos"
-  cloud         = "aws"
-  s3_integrator = {
+  source = "git::https://github.com/canonical/observability-stack//terraform/cos"
+  cloud  = "aws"
+
+  s3_connection = {
     endpoint   = "https://s3.example.com"
     access_key = var.s3_access_key
     secret_key = var.s3_secret_key

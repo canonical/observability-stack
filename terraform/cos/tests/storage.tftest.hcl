@@ -12,7 +12,7 @@ run "managed_s3" {
   command = plan
 
   variables {
-    s3_integrator = {
+    s3_connection = {
       endpoint   = "https://s3.example.com"
       access_key = "access-key"
       secret_key = "secret-key"
@@ -32,9 +32,9 @@ run "managed_s3" {
 
   assert {
     condition = (
-      var.s3_integrator.buckets.loki == "another-loki-bucket" &&
-      var.s3_integrator.buckets.mimir == "mimir" &&
-      var.s3_integrator.buckets.tempo == "tempo"
+      var.s3_connection.buckets.loki == "another-loki-bucket" &&
+      var.s3_connection.buckets.mimir == "mimir" &&
+      var.s3_connection.buckets.tempo == "tempo"
     )
     error_message = "A bucket override should not change the other component defaults."
   }
@@ -100,15 +100,15 @@ run "s3_offer_with_endpoint" {
 
 run "no_s3_source" {
   command         = plan
-  expect_failures = [var.s3_integrator]
+  expect_failures = [var.s3_connection]
 }
 
 run "both_s3_sources" {
   command         = plan
-  expect_failures = [var.s3_integrator]
+  expect_failures = [var.s3_connection]
 
   variables {
-    s3_integrator = { endpoint = "https://s3.example.com", access_key = "access-key", secret_key = "secret-key" }
+    s3_connection = { endpoint = "https://s3.example.com", access_key = "access-key", secret_key = "secret-key" }
     s3_provider   = { app_name = "storage" }
   }
 }
@@ -124,10 +124,10 @@ run "ambiguous_s3_provider" {
 
 run "shared_bucket" {
   command         = plan
-  expect_failures = [var.s3_integrator]
+  expect_failures = [var.s3_connection]
 
   variables {
-    s3_integrator = {
+    s3_connection = {
       endpoint   = "https://s3.example.com"
       access_key = "access-key"
       secret_key = "secret-key"

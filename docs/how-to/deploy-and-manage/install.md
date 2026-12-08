@@ -81,14 +81,14 @@ Review [How to configure COS for strict reproducibility](configure-strict-reprod
 
 ## Terraform plan
 
-For COS, configure either `s3_integrator` or `s3_provider`, not both. To have COS deploy and configure the S3 integrators, create a `main.tf` file like this one:
+For COS, configure exactly one of `s3_connection` or `s3_provider`. To have COS deploy and configure the S3 integrators, create a `main.tf` file like this one:
 
 ```hcl
 module "cos" {
   source = "git::https://github.com/canonical/observability-stack//terraform/cos?ref=main"
   risk   = "edge"
 
-  s3_integrator = {
+  s3_connection = {
     endpoint   = "http://IP_ADDRESS:PORT"
     access_key = "REPLACE_ME"
     secret_key = "REPLACE_ME"
@@ -98,13 +98,13 @@ module "cos" {
 
 For the default Grafana unit count, follow [How to configure Grafana's database](configure-grafana-database.md).
 
-The optional `s3_integrator.buckets` object lets you override the bucket names for `loki`, `mimir`, and `tempo`. The defaults are `loki`, `mimir`, and `tempo`, respectively. Use `s3_integrator_application` for charm application settings such as `config` and `revision`.
+The optional `s3_connection.buckets` object lets you override the bucket names for `loki`, `mimir`, and `tempo`. The defaults are `loki`, `mimir`, and `tempo`, respectively. Use `s3_integrator` for charm application settings such as `config` and `revision`.
 
 This example uses the `main` development branch. For a supported deployment, pin a release tag from the [COS tags](https://github.com/canonical/observability-stack/tags) list and follow the documentation for that release.
 
 ### Use an existing S3 provider
 
-To connect COS to an existing Juju application that provides the S3 relation, replace `s3_integrator` with `s3_provider`. For a provider in the COS model, set both the application name and its relation endpoint:
+To connect COS to an existing Juju application that provides the S3 relation, replace `s3_connection` with `s3_provider`. For a provider in the COS model, set both the application name and its relation endpoint:
 
 ```hcl
 s3_provider = {

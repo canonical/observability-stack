@@ -1,11 +1,11 @@
 locals {
-  manage_s3_integrators = nonsensitive(var.s3_integrator != null)
+  manage_s3_integrators = nonsensitive(var.s3_connection != null)
   # The child modules use endpoint presence to decide resource counts. The
   # endpoint is not a credential, but inherits sensitivity from the input object.
-  s3_endpoint   = local.manage_s3_integrators ? nonsensitive(var.s3_integrator.endpoint) : null
-  s3_access_key = try(var.s3_integrator.access_key, null)
-  s3_secret_key = try(var.s3_integrator.secret_key, null)
-  s3_buckets    = try(var.s3_integrator.buckets, null)
+  s3_endpoint   = local.manage_s3_integrators ? nonsensitive(var.s3_connection.endpoint) : null
+  s3_access_key = try(var.s3_connection.access_key, null)
+  s3_secret_key = try(var.s3_connection.secret_key, null)
+  s3_buckets    = try(var.s3_connection.buckets, null)
 
   s3_coordinators = {
     loki  = { name = module.loki.app_names.loki_coordinator, endpoint = module.loki.requires.s3 }
