@@ -46,10 +46,12 @@ In a checkout of `observability-stack`, use the following fixture. Its local mod
 To deploy COS in a new model named `cos`, run:
 
 ```bash
+juju add-model cos
 scratch=$(mktemp -d tests/integration/cos/sandbox.XXXXXX)
 cp tests/integration/cos/tls_internal/track-dev.tf "$scratch/main.tf"
 terraform -chdir="$scratch" init
 terraform -chdir="$scratch" apply \
+  -var="model=cos" \
   -var="s3_endpoint=http://$IPADDR:8080" \
   -var="s3_secret_key=secret-key" \
   -var="s3_access_key=access-key"

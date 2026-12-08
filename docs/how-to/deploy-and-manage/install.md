@@ -96,7 +96,7 @@ module "cos" {
 }
 ```
 
-With the default Grafana unit count, also set `postgresql_offer_url` to an existing PostgreSQL offer.
+For the default Grafana unit count, follow [How to configure Grafana's database](configure-grafana-database.md).
 
 The optional `s3_integrator.buckets` object lets you override the bucket names for `loki`, `mimir`, and `tempo`. The defaults are `loki`, `mimir`, and `tempo`, respectively. Use `s3_integrator_application` for charm application settings such as `config` and `revision`.
 
