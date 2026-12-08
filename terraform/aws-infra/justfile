@@ -27,9 +27,9 @@ cos action:
       def required($key):
         .[$key].value | if type == "string" and length > 0 then . else error("Missing Terraform output: " + $key) end;
       {
-        endpoint: .s3_endpoint.value,
-        access_key: .s3_access_key.value,
-        secret_key: .s3_secret_key.value,
+        endpoint: required("s3_endpoint"),
+        access_key: required("s3_access_key"),
+        secret_key: required("s3_secret_key"),
         buckets: {
             loki: required("loki_bucket"),
             mimir: required("mimir_bucket"),
