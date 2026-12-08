@@ -181,7 +181,9 @@ Set `relation_endpoint` explicitly if the provider or offer has more than one co
 
 Move the old flat inputs `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to `s3_connection.endpoint`, `s3_connection.access_key`, and `s3_connection.secret_key`. Move any `loki_bucket`, `mimir_bucket`, or `tempo_bucket` override under `s3_connection.buckets` using the respective `loki`, `mimir`, or `tempo` key. Keep existing bucket names during an upgrade. Existing `s3_integrator` charm application tuning stays under `s3_integrator` and does not need to be renamed.
 
-The component modules move Terraform state addresses for existing distributed workers, their coordinator relations, and managed S3 resources. First upgrade without changing the topology or storage provider and review the plan for unexpected replacements. Switching to monolithic workers or external storage is a separate change, not a state-only migration.
+The new configuration requires three distinct, non-empty bucket names and rejects `role-*` settings in distributed worker config. It also rejects connection or bucket settings in `s3_integrator.config`; set those through `s3_connection` instead.
+
+The component modules move Terraform state addresses for existing distributed workers, their coordinator relations, and managed S3 resources. First upgrade without changing the topology, storage provider, or bucket names and review the plan for unexpected replacements. Moved blocks preserve addresses, but do not prevent replacements caused by changed settings or provider behavior. Switching to monolithic workers or external storage is a separate change, not a state-only migration.
 
 ### Preset catalog
 
