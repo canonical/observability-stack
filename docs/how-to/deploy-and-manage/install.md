@@ -81,19 +81,46 @@ Review [How to configure COS for strict reproducibility](configure-strict-reprod
 
 ## Terraform plan
 
-Create a `main.tf` file like this one:
+For COS, configure either `s3_integrator` or `s3_provider`, not both. To have COS deploy and configure the S3 integrators, create a `main.tf` file like this one:
 
 ```hcl
 module "cos" {
-  source = "git::https://github.com/canonical/observability-stack//terraform/cos?ref=main"
-  risk         = "edge"
-  s3_endpoint   = "http://IP_ADDRESS:PORT"
-  s3_secret_key = "REPLACE_ME"
-  s3_access_key = "REPLACE_ME"
+  source  = "git::https://github.com/canonical/observability-stack//terraform/cos?ref=main"
+  risk    = "edge"
+  grafana = { units = 1 }
+
+  s3_integrator = {
+    endpoint   = "http://IP_ADDRESS:PORT"
+    access_key = "REPLACE_ME"
+    secret_key = "REPLACE_ME"
+  }
 }
 ```
 
-This uses the `main` development branch. For a supported deployment, pin a release tag from the [COS tags](https://github.com/canonical/observability-stack/tags) list instead.
+The optional `s3_integrator.buckets` object lets you override the bucket names for `loki`, `mimir`, and `tempo`. The defaults are `loki`, `mimir`, and `tempo`, respectively. Use `s3_integrator_application` for charm application settings such as `config` and `revision`.
+
+This example uses the `main` development branch. For a supported deployment, pin a release tag from the [COS tags](https://github.com/canonical/observability-stack/tags) list and follow the documentation for that release.
+
+### Use an existing S3 provider
+
+To connect COS to an existing Juju application that provides the S3 relation, replace `s3_integrator` with `s3_provider`. For a provider in the COS model, set both the application name and its relation endpoint:
+
+```hcl
+s3_provider = {
+  app_name          = "my-s3-provider"
+  relation_endpoint = "s3-credentials"
+}
+```
+
+For a provider in another model on the same controller, set the offer URL instead. The `relation_endpoint` is optional in this case and has no default:
+
+```hcl
+s3_provider = {
+  offer_url = "admin/storage.my-s3-offer"
+}
+```
+
+COS relates Loki, Mimir, and Tempo to that provider instead of deploying its own S3 integrators.
 
 ## Deploy COS Alerter
 

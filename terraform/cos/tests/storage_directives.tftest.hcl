@@ -1,9 +1,7 @@
 mock_provider "juju" {}
 
 variables {
-  s3_endpoint          = "foo"
-  s3_access_key        = "foo"
-  s3_secret_key        = "foo"
+  s3_integrator        = { endpoint = "https://s3.example.com", access_key = "foo", secret_key = "foo" }
   postgresql_offer_url = "admin/postgresql.database"
 }
 

@@ -1,3 +1,8 @@
+output "model_uuid" {
+  value       = local.model_uuid
+  description = "UUID of the Juju model containing COS."
+}
+
 # -------------- # Integration offers -------------- #
 
 output "offers" {

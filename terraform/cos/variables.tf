@@ -146,42 +146,59 @@ variable "ingress" {
 
 # -------------- # S3 storage configuration --------------
 
-variable "s3_endpoint" {
-  description = "S3 endpoint"
-  type        = string
+variable "s3_integrator" {
+  description = "Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3_integrator or s3_provider."
+  type = object({
+    endpoint   = string
+    access_key = string
+    secret_key = string
+    buckets = optional(object({
+      loki  = optional(string, "loki")
+      mimir = optional(string, "mimir")
+      tempo = optional(string, "tempo")
+    }), {})
+  })
+  default   = null
+  sensitive = true
+
+  validation {
+    condition     = (var.s3_integrator != null) != (var.s3_provider != null)
+    error_message = "Set exactly one of s3_integrator or s3_provider."
+  }
+
+  validation {
+    condition = var.s3_integrator == null ? true : alltrue([
+      for value in [var.s3_integrator.endpoint, var.s3_integrator.access_key, var.s3_integrator.secret_key] :
+      try(trimspace(value) != "", false)
+    ])
+    error_message = "s3_integrator requires a non-empty endpoint, access_key, and secret_key."
+  }
+
+  validation {
+    condition = var.s3_integrator == null ? true : (
+      alltrue([for bucket in values(var.s3_integrator.buckets) : trimspace(bucket) != ""]) &&
+      length(distinct(values(var.s3_integrator.buckets))) == 3
+    )
+    error_message = "s3_integrator must use three distinct, non-empty bucket names."
+  }
 }
 
-variable "s3_access_key" {
-  description = "S3 access-key credential"
-  type        = string
-  sensitive   = true
-}
+variable "s3_provider" {
+  description = "An existing S3 provider application in the COS model or an offer from another model on the same controller. Set app_name or offer_url, not both; optionally specify the provider's relation_endpoint."
+  type = object({
+    app_name          = optional(string)
+    offer_url         = optional(string)
+    relation_endpoint = optional(string)
+  })
+  default = null
 
-variable "s3_secret_key" {
-  description = "S3 secret-key credential"
-  type        = string
-  sensitive   = true
-}
-
-variable "loki_bucket" {
-  description = "Loki bucket name"
-  type        = string
-  sensitive   = true
-  default     = "loki"
-}
-
-variable "mimir_bucket" {
-  description = "Mimir bucket name"
-  type        = string
-  sensitive   = true
-  default     = "mimir"
-}
-
-variable "tempo_bucket" {
-  description = "Tempo bucket name"
-  type        = string
-  sensitive   = true
-  default     = "tempo"
+  validation {
+    condition = var.s3_provider == null ? true : (
+      ((var.s3_provider.app_name != null) != (var.s3_provider.offer_url != null)) &&
+      alltrue([for value in values(var.s3_provider) : value == null ? true : trimspace(value) != ""])
+    )
+    error_message = "s3_provider requires exactly one of app_name or offer_url, and supplied fields must not be empty."
+  }
 }
 
 # -------------- # Application configurations --------------
@@ -347,7 +364,7 @@ variable "ssc" {
   description = "Application configuration for Self-signed-certificates. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
-variable "s3_integrator" {
+variable "s3_integrator_application" {
   type = object({
     config             = optional(map(string), {})
     constraints        = optional(string, "arch=amd64")
@@ -357,7 +374,15 @@ variable "s3_integrator" {
     units              = optional(number, 1)
   })
   default     = {}
-  description = "Application configuration for all S3-integrators in coordinated workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for COS-managed S3 integrators. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+
+  validation {
+    condition = alltrue([
+      for key in ["endpoint", "bucket", "credentials", "access-key", "secret-key"] :
+      !contains(keys(var.s3_integrator_application.config), key)
+    ])
+    error_message = "Set S3 connection details and buckets through s3_integrator, not s3_integrator_application.config."
+  }
 }
 
 variable "tempo_coordinator" {
@@ -413,4 +438,10 @@ variable "traefik" {
   })
   default     = {}
   description = "Application configuration for Traefik. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+}
+
+variable "monolithic" {
+  description = "Deploy one single-unit worker with all roles for each of Loki, Mimir, and Tempo. Role-specific worker units, config, and storage directives apply only to distributed mode. Shared worker constraints, resources, and revision still apply. Coordinators and other applications are unaffected. Switching modes replaces the worker applications."
+  type        = bool
+  default     = false
 }

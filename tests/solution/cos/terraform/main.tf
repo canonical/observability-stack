@@ -35,10 +35,6 @@ locals {
   # Output below for the solution test to connect jubilant to.
   model_name = "cos"
 
-  # Must match seaweedfs-k8s-operator's "app_name" default: used here as a
-  # literal to avoid a dependency cycle with module.seaweedfs below.
-  seaweedfs_app_name = "seaweedfs"
-
   ca_model_name = "${local.model_name}-ca"
 
   external_certificates_offer_url = var.external_ca ? "admin/${local.ca_model_name}.self-signed-certificates-certificates" : null
@@ -75,34 +71,28 @@ module "cos" {
   external_certificates_offer_url = local.external_certificates_offer_url
   external_ca_cert_offer_url      = local.external_ca_cert_offer_url
 
-  # In-cluster S3-compatible store, avoiding external S3 credentials in this
-  # smoke test.
-  s3_endpoint   = "http://${local.seaweedfs_app_name}-0.${local.seaweedfs_app_name}-endpoints.cos.svc.cluster.local:8333"
-  s3_access_key = "placeholder"
-  s3_secret_key = "placeholder"
+  # Exercise lightweight COS with an explicitly deployed in-cluster test provider.
+  monolithic = true
+  s3_provider = {
+    app_name          = module.seaweedfs.app_name
+    relation_endpoint = module.seaweedfs.endpoints.s3_credentials
+  }
 
-  # Single unit: the default of 3 requires an external PostgreSQL offer
-  # (see terraform/cos/variables.tf) that this smoke test doesn't stand up.
-  grafana = { units = 1 }
+  # Use one unit per application in this smoke test; Grafana uses its local database.
+  alertmanager            = { units = 1 }
+  grafana                 = { units = 1, storage_directives = { database = "1G" } }
+  loki_coordinator        = { units = 1 }
+  mimir_coordinator       = { units = 1 }
+  opentelemetry_collector = { units = 1, storage_directives = { persisted = "1G" } }
+  tempo_coordinator       = { units = 1 }
+  traefik                 = { units = 1 }
 
   # Tests usually run on a single host, so the HA charms won't schedule
   anti_affinity = false
 }
 
-# Looked up by name rather than passed as a module output, to avoid a
-# dependency cycle with module.seaweedfs below.
-data "juju_model" "cos" {
-  name  = local.model_name
-  owner = "admin"
-
-  depends_on = [module.cos]
-}
-
 module "seaweedfs" {
   source     = "git::https://github.com/sed-i/seaweedfs-k8s-operator//terraform"
-  app_name   = local.seaweedfs_app_name
   channel    = "latest/edge"
-  model_uuid = data.juju_model.cos.uuid
-
-  depends_on = [module.cos]
+  model_uuid = module.cos.model_uuid
 }

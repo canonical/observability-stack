@@ -92,6 +92,7 @@ data "juju_charm" "ssc_info" {
 }
 
 data "juju_charm" "s3_integrator_info" {
+  count     = local.manage_s3_integrators ? 1 : 0
   charm     = "s3-integrator"
   channel   = local.channels.s3_integrator
   base      = local.bases.s3_integrator

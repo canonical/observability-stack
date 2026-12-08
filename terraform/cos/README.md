@@ -28,11 +28,11 @@ This is a Terraform module facilitating the deployment of the COS solution, usin
 | <a name="module_grafana"></a> [grafana](#module\_grafana) | git::https://github.com/canonical/grafana-k8s-operator//terraform?depth=1 | n/a |
 | <a name="module_istio_beacon"></a> [istio\_beacon](#module\_istio\_beacon) | git::https://github.com/canonical/service-mesh//charms/istio-beacon-k8s/terraform?depth=1 | n/a |
 | <a name="module_istio_ingress"></a> [istio\_ingress](#module\_istio\_ingress) | git::https://github.com/canonical/service-mesh//charms/istio-ingress-k8s/terraform?depth=1 | n/a |
-| <a name="module_loki"></a> [loki](#module\_loki) | git::https://github.com/canonical/loki-operators//terraform?depth=1 | n/a |
-| <a name="module_mimir"></a> [mimir](#module\_mimir) | git::https://github.com/canonical/mimir-operators//terraform?depth=1 | n/a |
+| <a name="module_loki"></a> [loki](#module\_loki) | git::https://github.com/canonical/loki-operators//terraform | 5252099a36170e882648aa823e2de5ae83fdf871 |
+| <a name="module_mimir"></a> [mimir](#module\_mimir) | git::https://github.com/canonical/mimir-operators//terraform | ef53f9dfce0f377c563f721aa127dc3156e5aac4 |
 | <a name="module_opentelemetry_collector"></a> [opentelemetry\_collector](#module\_opentelemetry\_collector) | git::https://github.com/canonical/opentelemetry-collector-k8s-operator//terraform?depth=1 | n/a |
 | <a name="module_ssc"></a> [ssc](#module\_ssc) | git::https://github.com/canonical/self-signed-certificates-operator//terraform?depth=1 | n/a |
-| <a name="module_tempo"></a> [tempo](#module\_tempo) | git::https://github.com/canonical/tempo-operators//terraform?depth=1 | n/a |
+| <a name="module_tempo"></a> [tempo](#module\_tempo) | git::https://github.com/canonical/tempo-operators//terraform | a57fbbf72932aacd0b97fb86335b90adfde571af |
 | <a name="module_traefik"></a> [traefik](#module\_traefik) | git::https://github.com/canonical/traefik-k8s-operator//terraform?depth=1 | n/a |
 
 ## Inputs
@@ -50,24 +50,21 @@ This is a Terraform module facilitating the deployment of the COS solution, usin
 | <a name="input_internal_tls"></a> [internal\_tls](#input\_internal\_tls) | Specify whether to use TLS or not for internal COS communication. By default, TLS is enabled using self-signed-certificates | `bool` | `true` | no |
 | <a name="input_istio_beacon"></a> [istio\_beacon](#input\_istio\_beacon) | Application configuration for istio-beacon, only deployed when `mesh_enabled` is true. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "istio-beacon")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
 | <a name="input_istio_ingress"></a> [istio\_ingress](#input\_istio\_ingress) | Application configuration for istio-ingress, which replaces Traefik as the reverse proxy when `mesh_enabled` is true. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "istio-ingress")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
-| <a name="input_loki_bucket"></a> [loki\_bucket](#input\_loki\_bucket) | Loki bucket name | `string` | `"loki"` | no |
 | <a name="input_loki_coordinator"></a> [loki\_coordinator](#input\_loki\_coordinator) | Application configuration for Loki Coordinator. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_loki_worker"></a> [loki\_worker](#input\_loki\_worker) | Application configuration for all Loki Workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    backend_config             = optional(map(string), {})<br/>    read_config                = optional(map(string), {})<br/>    write_config               = optional(map(string), {})<br/>    constraints                = optional(string, "arch=amd64")<br/>    resources                  = optional(map(string), {})<br/>    revision                   = optional(number, null)<br/>    backend_storage_directives = optional(map(string), {})<br/>    read_storage_directives    = optional(map(string), {})<br/>    write_storage_directives   = optional(map(string), {})<br/>    backend_units              = optional(number, 3)<br/>    read_units                 = optional(number, 3)<br/>    write_units                = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_mesh_enabled"></a> [mesh\_enabled](#input\_mesh\_enabled) | Route COS traffic through the Istio service mesh, which provides mTLS between COS components. This module does NOT deploy the Istio control plane: before enabling this, you must have already satisfied the istio-k8s dependency by deploying it in another Juju model (e.g. `istio-system`). See https://canonical-service-mesh-documentation.readthedocs-hosted.com/latest/istio/how-to/ | `bool` | `false` | no |
-| <a name="input_mimir_bucket"></a> [mimir\_bucket](#input\_mimir\_bucket) | Mimir bucket name | `string` | `"mimir"` | no |
 | <a name="input_mimir_coordinator"></a> [mimir\_coordinator](#input\_mimir\_coordinator) | Application configuration for Mimir Coordinator. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    revision           = optional(number, null)<br/>    resources          = optional(map(string), {})<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_mimir_worker"></a> [mimir\_worker](#input\_mimir\_worker) | Application configuration for all Mimir Workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    backend_config             = optional(map(string), {})<br/>    read_config                = optional(map(string), {})<br/>    write_config               = optional(map(string), {})<br/>    constraints                = optional(string, "arch=amd64")<br/>    resources                  = optional(map(string), {})<br/>    revision                   = optional(number, null)<br/>    backend_storage_directives = optional(map(string), {})<br/>    read_storage_directives    = optional(map(string), {})<br/>    write_storage_directives   = optional(map(string), {})<br/>    backend_units              = optional(number, 3)<br/>    read_units                 = optional(number, 3)<br/>    write_units                = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_model"></a> [model](#input\_model) | Model configuration. When `uuid` is set, an existing model is looked up; otherwise a new model is created with the given fields. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/model | <pre>object({<br/>    uuid = optional(string)<br/>    name = optional(string, "cos")<br/>    cloud = optional(object({<br/>      name   = string<br/>      region = optional(string)<br/>    }))<br/>    annotations       = optional(map(string))<br/>    config            = optional(map(string))<br/>    constraints       = optional(string)<br/>    credential        = optional(string)<br/>    target_controller = optional(string)<br/>  })</pre> | `{}` | no |
+| <a name="input_monolithic"></a> [monolithic](#input\_monolithic) | Deploy one single-unit worker with all roles for each of Loki, Mimir, and Tempo. Role-specific worker units, config, and storage directives apply only to distributed mode. Shared worker constraints, resources, and revision still apply. Coordinators and other applications are unaffected. Switching modes replaces the worker applications. | `bool` | `false` | no |
 | <a name="input_opentelemetry_collector"></a> [opentelemetry\_collector](#input\_opentelemetry\_collector) | Application configuration for OpenTelemetry Collector. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "otelcol")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_postgresql_offer_url"></a> [postgresql\_offer\_url](#input\_postgresql\_offer\_url) | A Juju offer URL (e.g. admin/postgresql.database) of a PostgreSQL service providing the 'postgresql\_client' integration for applications to connect to the database. | `string` | `null` | no |
 | <a name="input_risk"></a> [risk](#input\_risk) | Risk level that the applications are (unless overwritten by individual channels) deployed from | `string` | `"edge"` | no |
-| <a name="input_s3_access_key"></a> [s3\_access\_key](#input\_s3\_access\_key) | S3 access-key credential | `string` | n/a | yes |
-| <a name="input_s3_endpoint"></a> [s3\_endpoint](#input\_s3\_endpoint) | S3 endpoint | `string` | n/a | yes |
-| <a name="input_s3_integrator"></a> [s3\_integrator](#input\_s3\_integrator) | Application configuration for all S3-integrators in coordinated workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
-| <a name="input_s3_secret_key"></a> [s3\_secret\_key](#input\_s3\_secret\_key) | S3 secret-key credential | `string` | n/a | yes |
+| <a name="input_s3_integrator"></a> [s3\_integrator](#input\_s3\_integrator) | Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3\_integrator or s3\_provider. | <pre>object({<br/>    endpoint   = string<br/>    access_key = string<br/>    secret_key = string<br/>    buckets = optional(object({<br/>      loki  = optional(string, "loki")<br/>      mimir = optional(string, "mimir")<br/>      tempo = optional(string, "tempo")<br/>    }), {})<br/>  })</pre> | `null` | no |
+| <a name="input_s3_integrator_application"></a> [s3\_integrator\_application](#input\_s3\_integrator\_application) | Application configuration for COS-managed S3 integrators. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
+| <a name="input_s3_provider"></a> [s3\_provider](#input\_s3\_provider) | An existing S3 provider application in the COS model or an offer from another model on the same controller. Set app\_name or offer\_url, not both; optionally specify the provider's relation\_endpoint. | <pre>object({<br/>    app_name          = optional(string)<br/>    offer_url         = optional(string)<br/>    relation_endpoint = optional(string)<br/>  })</pre> | `null` | no |
 | <a name="input_ssc"></a> [ssc](#input\_ssc) | Application configuration for Self-signed-certificates. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "ca")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 1)<br/>  })</pre> | `{}` | no |
 | <a name="input_store_url"></a> [store\_url](#input\_store\_url) | Base URL of the Charmhub-compatible store used by the `juju_charm` data source to resolve charm revisions. Defaults to Charmhub when null. Set this to the offline Charmhub mirror in air-gapped environments. | `string` | `null` | no |
-| <a name="input_tempo_bucket"></a> [tempo\_bucket](#input\_tempo\_bucket) | Tempo bucket name | `string` | `"tempo"` | no |
 | <a name="input_tempo_coordinator"></a> [tempo\_coordinator](#input\_tempo\_coordinator) | Application configuration for Tempo Coordinator. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_tempo_worker"></a> [tempo\_worker](#input\_tempo\_worker) | Application configuration for all Tempo workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    querier_config                              = optional(map(string), {})<br/>    query_frontend_config                       = optional(map(string), {})<br/>    ingester_config                             = optional(map(string), {})<br/>    distributor_config                          = optional(map(string), {})<br/>    compactor_config                            = optional(map(string), {})<br/>    metrics_generator_config                    = optional(map(string), {})<br/>    constraints                                 = optional(string, "arch=amd64")<br/>    resources                                   = optional(map(string), {})<br/>    revision                                    = optional(number, null)<br/>    compactor_worker_storage_directives         = optional(map(string), {})<br/>    distributor_worker_storage_directives       = optional(map(string), {})<br/>    ingester_worker_storage_directives          = optional(map(string), {})<br/>    metrics_generator_worker_storage_directives = optional(map(string), {})<br/>    querier_worker_storage_directives           = optional(map(string), {})<br/>    query_frontend_worker_storage_directives    = optional(map(string), {})<br/>    compactor_units                             = optional(number, 3)<br/>    distributor_units                           = optional(number, 3)<br/>    ingester_units                              = optional(number, 3)<br/>    metrics_generator_units                     = optional(number, 3)<br/>    querier_units                               = optional(number, 3)<br/>    query_frontend_units                        = optional(number, 3)<br/>  })</pre> | `{}` | no |
 | <a name="input_traefik"></a> [traefik](#input\_traefik) | Application configuration for Traefik. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application | <pre>object({<br/>    app_name           = optional(string, "traefik")<br/>    config             = optional(map(string), {})<br/>    constraints        = optional(string, "arch=amd64")<br/>    resources          = optional(map(string), {})<br/>    revision           = optional(number, null)<br/>    storage_directives = optional(map(string), {})<br/>    units              = optional(number, 3)<br/>  })</pre> | `{}` | no |
@@ -77,6 +74,7 @@ This is a Terraform module facilitating the deployment of the COS solution, usin
 | Name | Description |
 | ---- | ----------- |
 | <a name="output_components"></a> [components](#output\_components) | All Terraform charm modules which make up this product module |
+| <a name="output_model_uuid"></a> [model\_uuid](#output\_model\_uuid) | UUID of the Juju model containing COS. |
 | <a name="output_offers"></a> [offers](#output\_offers) | All Juju offers which are exposed by this product module |
 <!-- END_TF_DOCS -->
 
@@ -108,20 +106,15 @@ module "cos" {
 
 ### Deploy from the module root
 
-```bash
-cd observability-stack/terraform/cos
-terraform apply \
-    -var s3_endpoint=http://S3_HOST_IP:808 -var s3_access_key=access-key -var s3_secret_key=secret-key
-```
+Set exactly one of `s3_integrator` or `s3_provider` in a private variable file, then run `terraform apply -var-file=storage.tfvars` from `terraform/cos`. The storage choice and, for managed integrators, the endpoint must be known at plan time. Do not commit real credentials.
 
 ### Deploy as a child module
 
-By default, this Terraform module will deploy each worker with `3` unit. If you want to scale each Loki, Mimir or Tempo worker unit please check the variables available for that purpose in `variables.tf`.
+COS defaults to distributed Loki, Mimir, and Tempo, with three units per worker application. This example uses COS-managed S3 integrators with an existing S3 endpoint such as MicroCeph RGW:
 
-To deploy the COS HA solution in a model named `cos`, create this root module:
 ```hcl
 terraform {
-  required_version = ">= 1.5"
+  required_version = ">= 1.11"
   required_providers {
     juju = {
       source  = "juju/juju"
@@ -130,11 +123,25 @@ terraform {
   }
 }
 
+variable "s3_access_key" {
+  type      = string
+  sensitive = true
+}
+
+variable "s3_secret_key" {
+  type      = string
+  sensitive = true
+}
+
 module "cos" {
-  source     = "git::https://github.com/canonical/observability-stack//terraform/cos"
-  s3_endpoint   = "http://S3_HOST_IP:8080"
-  s3_secret_key = "secret-key"
-  s3_access_key = "access-key"
+  source  = "git::https://github.com/canonical/observability-stack//terraform/cos"
+  grafana = { units = 1 } # Set postgresql_offer_url to run multiple Grafana units.
+
+  s3_integrator = {
+    endpoint   = "https://s3.example.com"
+    access_key = var.s3_access_key
+    secret_key = var.s3_secret_key
+  }
 }
 ```
 
@@ -145,15 +152,46 @@ terraform init
 terraform apply
 ```
 
+### Use an existing S3 provider
+
+To skip the managed integrators, omit `s3_integrator` and set `s3_provider`. COS relates the provider to all three coordinators. It does not deploy the provider, configure its buckets, or create its offer. Make sure the provider supplies separate buckets for Loki, Mimir, and Tempo and advertises an S3 endpoint reachable from the COS model.
+
+For an existing application in the same model:
+
+```hcl
+s3_provider = {
+  app_name          = "storage"
+  relation_endpoint = "s3-credentials"
+}
+```
+
+For an existing offer from another model on the same Juju controller:
+
+```hcl
+s3_provider = {
+  offer_url = "admin/storage.s3"
+}
+```
+
+Set `relation_endpoint` explicitly if the provider or offer has more than one compatible endpoint. Otherwise, Juju infers it. Cross-controller offers are not supported.
+
+### Upgrade the S3 inputs
+
+Move `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to `s3_integrator.endpoint`, `s3_integrator.access_key`, and `s3_integrator.secret_key`. Move any `loki_bucket`, `mimir_bucket`, or `tempo_bucket` override under `s3_integrator.buckets` using the respective `loki`, `mimir`, or `tempo` key. Keep existing bucket names during an upgrade. Rename any previous `s3_integrator` application tuning object to `s3_integrator_application`.
+
+The component modules move Terraform state addresses for existing distributed workers, their coordinator relations, and managed S3 resources. First upgrade without changing the topology or storage provider and review the plan for unexpected replacements. Switching to monolithic workers or external storage is a separate change, not a state-only migration.
+
 ### Preset catalog
 
 The [`presets/`](presets/) directory contains reusable deployment shapes such as a single-unit dev topology or a deployment with ingress disabled. They are plain Terraform variable files (`.tfvars`), so they can be applied directly or copied as-is into a `module "cos"` block.
 
-When this module is applied as a root (e.g. `cd observability-stack/terraform/cos`), pass one with `-var-file`:
+For a lightweight deployment, set `monolithic = true` to run one all-role worker with one unit per component. This leaves coordinators and other apps unchanged. Combine it with the single-unit preset from `terraform/cos` to scale those apps down too:
 
 ```shell
-terraform apply -var-file=presets/single-unit.tfvars
+terraform apply -var-file=storage.tfvars -var-file=presets/single-unit.tfvars -var=monolithic=true
 ```
+
+Role-specific worker settings only apply in distributed mode. Monolithic workers use the charm's default storage sizes.
 
 #### Known Juju issue.
 
@@ -187,9 +225,11 @@ In order to deploy COS on AWS, update the `cloud` input of the `cos` module to `
 module "cos" {
   source        = "git::https://github.com/canonical/observability-stack//terraform/cos"
   cloud         = "aws"
-  s3_endpoint   = "http://S3_HOST_IP:8080"
-  s3_secret_key = "secret-key"
-  s3_access_key = "access-key"
+  s3_integrator = {
+    endpoint   = "https://s3.example.com"
+    access_key = var.s3_access_key
+    secret_key = var.s3_secret_key
+  }
 }
 ```
 

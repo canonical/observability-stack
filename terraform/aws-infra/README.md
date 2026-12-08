@@ -87,7 +87,7 @@ Use the output from step 1 to deploy COS on top of your provisioned infrastructu
 
 #### Option 2: Automated via `just`
 
-Clone this repository and run the appropriate `just` command to fully automate the bootstrap process.
+Install [`jq`](https://jqlang.org/) and clone this repository to run the automated bootstrap with `just`.
 This command handles:
 
 1. Bootstrapping the AWS infrastructure

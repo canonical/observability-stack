@@ -1,9 +1,7 @@
 mock_provider "juju" {}
 
 variables {
-  s3_endpoint             = "foo"
-  s3_access_key           = "foo"
-  s3_secret_key           = "foo"
+  s3_integrator           = { endpoint = "https://s3.example.com", access_key = "foo", secret_key = "foo" }
   postgresql_offer_url    = "admin/postgresql.database"
   grafana                 = { storage_directives = { "foo" = "1G" } }
   loki_worker             = { write_storage_directives = { "foo" = "1G" } }
@@ -18,21 +16,21 @@ run "user_revision_pin_is_respected" {
   command = plan
 
   variables {
-    alertmanager            = { revision = 1 }
-    catalogue               = { revision = 2 }
-    grafana                 = { revision = 3, storage_directives = { "foo" = "1G" } }
-    istio_beacon            = { revision = 4 }
-    istio_ingress           = { revision = 5 }
-    loki_coordinator        = { revision = 6 }
-    loki_worker             = { revision = 7, write_storage_directives = { "foo" = "1G" } }
-    mimir_coordinator       = { revision = 8 }
-    mimir_worker            = { revision = 9, write_storage_directives = { "foo" = "1G" }, backend_storage_directives = { "foo" = "1G" } }
-    opentelemetry_collector = { revision = 10, storage_directives = { "foo" = "1G" } }
-    ssc                     = { revision = 11 }
-    s3_integrator           = { revision = 12 }
-    tempo_coordinator       = { revision = 13 }
-    tempo_worker            = { revision = 14, ingester_worker_storage_directives = { "foo" = "1G" } }
-    traefik                 = { revision = 15 }
+    alertmanager              = { revision = 1 }
+    catalogue                 = { revision = 2 }
+    grafana                   = { revision = 3, storage_directives = { "foo" = "1G" } }
+    istio_beacon              = { revision = 4 }
+    istio_ingress             = { revision = 5 }
+    loki_coordinator          = { revision = 6 }
+    loki_worker               = { revision = 7, write_storage_directives = { "foo" = "1G" } }
+    mimir_coordinator         = { revision = 8 }
+    mimir_worker              = { revision = 9, write_storage_directives = { "foo" = "1G" }, backend_storage_directives = { "foo" = "1G" } }
+    opentelemetry_collector   = { revision = 10, storage_directives = { "foo" = "1G" } }
+    ssc                       = { revision = 11 }
+    s3_integrator_application = { revision = 12 }
+    tempo_coordinator         = { revision = 13 }
+    tempo_worker              = { revision = 14, ingester_worker_storage_directives = { "foo" = "1G" } }
+    traefik                   = { revision = 15 }
   }
 
   assert {
@@ -172,7 +170,7 @@ run "no_pin_uses_datasource" {
   }
 
   assert {
-    condition     = local.revisions.s3_integrator == data.juju_charm.s3_integrator_info.revision
+    condition     = local.revisions.s3_integrator == data.juju_charm.s3_integrator_info[0].revision
     error_message = "s3_integrator revision should come from datasource when no pin is set"
   }
 

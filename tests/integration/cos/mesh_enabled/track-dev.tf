@@ -53,16 +53,18 @@ module "istio" {
 }
 
 module "cos" {
-  source       = "git::https://github.com/canonical/observability-stack//terraform/cos"
+  source       = "../../../../terraform/cos"
   depends_on   = [module.istio] # The control plane must exist before COS components join the mesh.
   model        = { uuid = data.juju_model.model.uuid }
   risk         = "edge"
   internal_tls = false
   mesh_enabled = var.mesh
 
-  s3_endpoint   = var.s3_endpoint
-  s3_secret_key = var.s3_secret_key
-  s3_access_key = var.s3_access_key
+  s3_integrator = {
+    endpoint   = var.s3_endpoint
+    access_key = var.s3_access_key
+    secret_key = var.s3_secret_key
+  }
 
   alertmanager            = { units = 1 }
   grafana                 = { units = 1 }
