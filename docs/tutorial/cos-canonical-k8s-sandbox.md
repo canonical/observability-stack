@@ -35,9 +35,9 @@ and configure RadosGW to listen on port 8080 ([doc](https://canonical.com/ceph/d
 
 ## Deploy COS using Terraform
 
-Create a `cos-demo.tf` file as follows:
+In a checkout of `observability-stack`, use the following fixture. Its local module path is relative to `tests/integration/cos/tls_internal`.
 
-```{literalinclude} cos-canonical-k8s-sandbox.tf
+```{literalinclude} /../tests/integration/cos/tls_internal/track-dev.tf
     :language: hcl
 ```
 
@@ -46,10 +46,13 @@ Create a `cos-demo.tf` file as follows:
 To deploy COS in a new model named `cos`, run:
 
 ```bash
-juju add-model cos
-terraform init
-terraform apply -var="model=cos" \
-  -var="s3_integrator={endpoint=\"http://$IPADDR:8080\", access_key=\"access-key\", secret_key=\"secret-key\"}"
+scratch=$(mktemp -d tests/integration/cos/sandbox.XXXXXX)
+cp tests/integration/cos/tls_internal/track-dev.tf "$scratch/main.tf"
+terraform -chdir="$scratch" init
+terraform -chdir="$scratch" apply \
+  -var="s3_endpoint=http://$IPADDR:8080" \
+  -var="s3_secret_key=secret-key" \
+  -var="s3_access_key=access-key"
 ```
 
 You can watch the model as it settles:

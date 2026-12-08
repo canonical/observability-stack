@@ -22,14 +22,18 @@ destroy_cos: (cos "destroy")
 cos action:
     #!/usr/bin/env bash
     set -euo pipefail
-    s3_integrator=$(terraform output -json | jq -c '{
+    # Read the AWS state outputs and encode them as one COS input object.
+    s3_integrator=$(terraform output -json | jq -ce '
+      def required($key):
+        .[$key].value | if type == "string" and length > 0 then . else error("Missing Terraform output: " + $key) end;
+      {
         endpoint: .s3_endpoint.value,
         access_key: .s3_access_key.value,
         secret_key: .s3_secret_key.value,
         buckets: {
-            loki: .loki_bucket.value,
-            mimir: .mimir_bucket.value,
-            tempo: .tempo_bucket.value
+            loki: required("loki_bucket"),
+            mimir: required("mimir_bucket"),
+            tempo: required("tempo_bucket")
         }
     }')
     model_uuid=$(juju show-model "$(terraform output -raw cos_model)" --format=json | jq -er '.[]."model-uuid"')

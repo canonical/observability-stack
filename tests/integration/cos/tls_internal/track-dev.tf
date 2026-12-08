@@ -9,10 +9,12 @@ terraform {
 }
 
 variable "model" {
-  type = string
+  type    = string
+  default = null
 }
 
 data "juju_model" "model" {
+  count = var.model == null ? 0 : 1
   name  = var.model
   owner = "admin"
 }
@@ -31,7 +33,7 @@ variable "s3_access_key" {
 
 module "cos" {
   source       = "../../../../terraform/cos"
-  model        = { uuid = data.juju_model.model.uuid }
+  model        = var.model == null ? {} : { uuid = data.juju_model.model[0].uuid }
   risk         = "edge"
   internal_tls = true
 

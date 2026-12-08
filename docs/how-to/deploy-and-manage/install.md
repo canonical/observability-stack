@@ -85,9 +85,8 @@ For COS, configure either `s3_integrator` or `s3_provider`, not both. To have CO
 
 ```hcl
 module "cos" {
-  source  = "git::https://github.com/canonical/observability-stack//terraform/cos?ref=main"
-  risk    = "edge"
-  grafana = { units = 1 }
+  source = "git::https://github.com/canonical/observability-stack//terraform/cos?ref=main"
+  risk   = "edge"
 
   s3_integrator = {
     endpoint   = "http://IP_ADDRESS:PORT"
@@ -96,6 +95,8 @@ module "cos" {
   }
 }
 ```
+
+With the default Grafana unit count, also set `postgresql_offer_url` to an existing PostgreSQL offer.
 
 The optional `s3_integrator.buckets` object lets you override the bucket names for `loki`, `mimir`, and `tempo`. The defaults are `loki`, `mimir`, and `tempo`, respectively. Use `s3_integrator_application` for charm application settings such as `config` and `revision`.
 
