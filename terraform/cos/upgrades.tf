@@ -107,9 +107,12 @@ data "juju_charm" "traefik_info" {
 }
 
 # -------------- # State migrations -------------- #
-# The Loki, Mimir and Tempo child modules own the moved blocks for their
-# distributed workers, coordinator relations and managed S3 resources.
-# COS-owned managed resource and module addresses have not changed.
+# There are currently none ...
+
+# moved {
+#   from = module.foo
+#   to   = module.foo[0]
+# }
 
 # -------------- # Replace triggers -------------- #
 

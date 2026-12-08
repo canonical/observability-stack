@@ -183,8 +183,6 @@ Move the old flat inputs `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to 
 
 The new configuration requires three distinct, non-empty bucket names and rejects `role-*` settings in distributed worker config. It also rejects connection or bucket settings in `s3_integrator.config`; set those through `s3_connection` instead.
 
-The component modules move Terraform state addresses for existing distributed workers, their coordinator relations, and managed S3 resources. First upgrade without changing the topology, storage provider, or bucket names and review the plan for unexpected replacements. Moved blocks preserve addresses, but do not prevent replacements caused by changed settings or provider behavior. Switching to monolithic workers or external storage is a separate change, not a state-only migration.
-
 ### Preset catalog
 
 The [`presets/`](presets/) directory contains reusable deployment shapes such as a single-unit dev topology or a deployment with ingress disabled. They are plain Terraform variable files (`.tfvars`), so they can be applied directly or copied as-is into a `module "cos"` block.
