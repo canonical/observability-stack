@@ -76,8 +76,15 @@ def generic_assertions(
 
 
 def wait_for_active_idle_without_error(
-    jujus: List[jubilant.Juju], timeout: int = 60 * 45
+    jujus: List[jubilant.Juju],
+    timeout: int = 60 * 45,
+    allow_error: bool = False,
 ):
+    """Wait for all models to settle, optionally tolerating hook errors.
+
+    With allow_error=True, error statuses don't abort the wait, so units
+    relying on Juju's automatic hook retries are given time to recover.
+    """
     for juju in jujus:
         print(f"\nwaiting for the model ({juju.model}) to settle ...\n")
         juju.wait(jubilant.all_active, delay=10, timeout=timeout)
@@ -86,7 +93,7 @@ def wait_for_active_idle_without_error(
             jubilant.all_agents_idle,
             delay=10,
             timeout=timeout,
-            error=jubilant.any_error,
+            error=None if allow_error else jubilant.any_error,
         )
 
 

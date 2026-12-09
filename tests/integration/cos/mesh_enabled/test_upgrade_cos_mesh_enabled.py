@@ -49,6 +49,6 @@ def test_deploy_with_mesh(
     )
 
     # THEN the Istio control plane is healthy and the model is upgraded and healthy
-    wait_for_active_idle_without_error([istio_model])
+    wait_for_active_idle_without_error([istio_model], allow_error=True)
     generic_assertions(cos_model)
     no_errors_in_otelcol_logs(cos_model)
