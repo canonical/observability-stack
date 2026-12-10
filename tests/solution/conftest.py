@@ -41,3 +41,29 @@ def juju(solution_dir: Path) -> jubilant.Juju:
 def mode(solution_dir: Path) -> Mode:
     """The mode the solution was deployed in, from its Terraform wrapper's outputs."""
     return deployment_mode(solution_dir / "terraform")
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers",
+        "xfail_with_external_ca: expected to fail when the solution has an external CA",
+    )
+
+
+@pytest.fixture(autouse=True)
+def _xfail_with_external_ca(request):
+    """Expect the rows of an `Examples:` table tagged `@xfail_with_external_ca` to fail.
+
+    Only when the solution has an external CA; without one, they run as usual. pytest-bdd turns
+    a tag on an `Examples:` table into a mark on its rows. Strict, so a row that passes again
+    fails the run, as a reminder to remove the tag.
+    """
+    if not request.node.get_closest_marker("xfail_with_external_ca"):
+        return
+    if request.getfixturevalue("mode").external_ca:
+        request.applymarker(
+            pytest.mark.xfail(
+                reason="https://github.com/canonical/observability-stack/issues/621",
+                strict=True,
+            )
+        )
