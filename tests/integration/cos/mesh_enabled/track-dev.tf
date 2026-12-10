@@ -53,7 +53,7 @@ module "istio" {
 }
 
 module "cos" {
-  source       = "../../../../terraform/cos"
+  source       = "git::https://github.com/canonical/observability-stack//terraform/cos"
   depends_on   = [module.istio] # The control plane must exist before COS components join the mesh.
   model        = { uuid = data.juju_model.model.uuid }
   risk         = "edge"
