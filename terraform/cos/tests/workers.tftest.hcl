@@ -75,6 +75,21 @@ run "monolithic_workers" {
 
   variables {
     monolithic = true
+    loki_worker = {
+      constraints            = "arch=amd64 mem=1G"
+      all_config             = { "log-level" = "debug" }
+      all_storage_directives = { "foo" = "1G" }
+    }
+    mimir_worker = {
+      constraints            = "arch=amd64 mem=2G"
+      all_config             = { "log-level" = "debug" }
+      all_storage_directives = { "foo" = "1G" }
+    }
+    tempo_worker = {
+      constraints            = "arch=amd64 mem=3G"
+      all_config             = { "log-level" = "debug" }
+      all_storage_directives = { "foo" = "1G" }
+    }
   }
 
   assert {
@@ -88,10 +103,54 @@ run "monolithic_workers" {
 
   assert {
     condition = alltrue([
-      local.loki_workers == { all = { units = 1, constraints = var.loki_worker.constraints } },
-      local.mimir_workers == { all = { units = 1, constraints = var.mimir_worker.constraints } },
-      local.tempo_workers == { all = { units = 1, constraints = var.tempo_worker.constraints } },
+      local.loki_workers == { all = {
+        units              = 1
+        constraints        = var.loki_worker.constraints
+        config             = var.loki_worker.all_config
+        storage_directives = var.loki_worker.all_storage_directives
+      } },
+      local.mimir_workers == { all = {
+        units              = 1
+        constraints        = var.mimir_worker.constraints
+        config             = var.mimir_worker.all_config
+        storage_directives = var.mimir_worker.all_storage_directives
+      } },
+      local.tempo_workers == { all = {
+        units              = 1
+        constraints        = var.tempo_worker.constraints
+        config             = var.tempo_worker.all_config
+        storage_directives = var.tempo_worker.all_storage_directives
+      } },
     ])
-    error_message = "Expected a single all-role unit with shared constraints and no distributed settings for each component."
+    error_message = "Expected a single all-role unit with shared constraints, all_config, and all_storage_directives, and no distributed settings, for each component."
   }
+}
+
+run "warns_when_all_settings_used_in_distributed_mode" {
+  command = plan
+
+  variables {
+    loki_worker = {
+      all_config               = { "log-level" = "debug" }
+      all_storage_directives   = { "foo" = "1G" }
+      write_storage_directives = { "foo" = "1G" }
+    }
+    mimir_worker = {
+      all_config                 = { "log-level" = "debug" }
+      all_storage_directives     = { "foo" = "1G" }
+      backend_storage_directives = { "foo" = "1G" }
+      write_storage_directives   = { "foo" = "1G" }
+    }
+    tempo_worker = {
+      all_config                         = { "log-level" = "debug" }
+      all_storage_directives             = { "foo" = "1G" }
+      ingester_worker_storage_directives = { "foo" = "1G" }
+    }
+  }
+
+  expect_failures = [
+    check.loki_worker_all_settings_require_monolithic,
+    check.mimir_worker_all_settings_require_monolithic,
+    check.tempo_worker_all_settings_require_monolithic,
+  ]
 }

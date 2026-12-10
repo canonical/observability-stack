@@ -288,12 +288,14 @@ variable "loki_coordinator" {
 
 variable "loki_worker" {
   type = object({
+    all_config                 = optional(map(string), {})
     backend_config             = optional(map(string), {})
     read_config                = optional(map(string), {})
     write_config               = optional(map(string), {})
     constraints                = optional(string, "arch=amd64")
     resources                  = optional(map(string), {})
     revision                   = optional(number, null)
+    all_storage_directives     = optional(map(string), {})
     backend_storage_directives = optional(map(string), {})
     read_storage_directives    = optional(map(string), {})
     write_storage_directives   = optional(map(string), {})
@@ -302,7 +304,7 @@ variable "loki_worker" {
     write_units                = optional(number, 3)
   })
   default     = {}
-  description = "Application configuration for all Loki Workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for all Loki Workers. The backend_*, read_*, and write_* settings apply only to distributed workers. all_config and all_storage_directives apply only to the all-role worker when monolithic is true. constraints, resources, and revision apply in both modes. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
 variable "mimir_coordinator" {
@@ -320,12 +322,14 @@ variable "mimir_coordinator" {
 
 variable "mimir_worker" {
   type = object({
+    all_config                 = optional(map(string), {})
     backend_config             = optional(map(string), {})
     read_config                = optional(map(string), {})
     write_config               = optional(map(string), {})
     constraints                = optional(string, "arch=amd64")
     resources                  = optional(map(string), {})
     revision                   = optional(number, null)
+    all_storage_directives     = optional(map(string), {})
     backend_storage_directives = optional(map(string), {})
     read_storage_directives    = optional(map(string), {})
     write_storage_directives   = optional(map(string), {})
@@ -334,7 +338,7 @@ variable "mimir_worker" {
     write_units                = optional(number, 3)
   })
   default     = {}
-  description = "Application configuration for all Mimir Workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for all Mimir Workers. The backend_*, read_*, and write_* settings apply only to distributed workers. all_config and all_storage_directives apply only to the all-role worker when monolithic is true. constraints, resources, and revision apply in both modes. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
 variable "opentelemetry_collector" {
@@ -400,6 +404,7 @@ variable "tempo_coordinator" {
 
 variable "tempo_worker" {
   type = object({
+    all_config                                  = optional(map(string), {})
     querier_config                              = optional(map(string), {})
     query_frontend_config                       = optional(map(string), {})
     ingester_config                             = optional(map(string), {})
@@ -409,6 +414,7 @@ variable "tempo_worker" {
     constraints                                 = optional(string, "arch=amd64")
     resources                                   = optional(map(string), {})
     revision                                    = optional(number, null)
+    all_storage_directives                      = optional(map(string), {})
     compactor_worker_storage_directives         = optional(map(string), {})
     distributor_worker_storage_directives       = optional(map(string), {})
     ingester_worker_storage_directives          = optional(map(string), {})
@@ -423,7 +429,7 @@ variable "tempo_worker" {
     query_frontend_units                        = optional(number, 3)
   })
   default     = {}
-  description = "Application configuration for all Tempo workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for all Tempo workers. The role-specific *_config, *_storage_directives, and *_units settings apply only to distributed workers. all_config and all_storage_directives apply only to the all-role worker when monolithic is true. constraints, resources, and revision apply in both modes. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
 variable "traefik" {
@@ -441,7 +447,7 @@ variable "traefik" {
 }
 
 variable "monolithic" {
-  description = "Deploy one single-unit worker with all roles for each of Loki, Mimir, and Tempo. Role-specific worker units, config, and storage directives apply only to distributed mode. Shared worker constraints, resources, and revision still apply. Coordinators and other applications are unaffected. Switching modes replaces the worker applications."
+  description = "Deploy one single-unit worker with all roles for each of Loki, Mimir, and Tempo. Configure that worker with all_config and all_storage_directives on the corresponding loki_worker, mimir_worker, or tempo_worker input; distributed role settings are ignored. Shared worker constraints, resources, and revision still apply. Coordinators and other applications are unaffected. Switching modes replaces the worker applications."
   type        = bool
   default     = false
 }

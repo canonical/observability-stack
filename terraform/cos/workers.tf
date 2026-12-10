@@ -1,7 +1,11 @@
 locals {
   loki_workers = {
     for role, worker in {
-      all = { units = 1 }
+      all = {
+        units              = 1
+        config             = var.loki_worker.all_config
+        storage_directives = var.loki_worker.all_storage_directives
+      }
       backend = {
         units              = var.loki_worker.backend_units
         config             = var.loki_worker.backend_config
@@ -22,7 +26,11 @@ locals {
 
   mimir_workers = {
     for role, worker in {
-      all = { units = 1 }
+      all = {
+        units              = 1
+        config             = var.mimir_worker.all_config
+        storage_directives = var.mimir_worker.all_storage_directives
+      }
       backend = {
         units              = var.mimir_worker.backend_units
         config             = var.mimir_worker.backend_config
@@ -43,7 +51,11 @@ locals {
 
   tempo_workers = {
     for role, worker in {
-      all = { units = 1 }
+      all = {
+        units              = 1
+        config             = var.tempo_worker.all_config
+        storage_directives = var.tempo_worker.all_storage_directives
+      }
       compactor = {
         units              = var.tempo_worker.compactor_units
         config             = var.tempo_worker.compactor_config
