@@ -146,42 +146,59 @@ variable "ingress" {
 
 # -------------- # S3 storage configuration --------------
 
-variable "s3_endpoint" {
-  description = "S3 endpoint"
-  type        = string
+variable "s3_connection" {
+  description = "Endpoint and credentials for COS-managed S3 integrators, with a separate bucket for each component. Set exactly one of s3_connection or s3_provider."
+  type = object({
+    endpoint   = string
+    access_key = string
+    secret_key = string
+    buckets = optional(object({
+      loki  = optional(string, "loki")
+      mimir = optional(string, "mimir")
+      tempo = optional(string, "tempo")
+    }), {})
+  })
+  default   = null
+  sensitive = true
+
+  validation {
+    condition     = (var.s3_connection != null) != (var.s3_provider != null)
+    error_message = "Set exactly one of s3_connection or s3_provider."
+  }
+
+  validation {
+    condition = var.s3_connection == null ? true : alltrue([
+      for value in [var.s3_connection.endpoint, var.s3_connection.access_key, var.s3_connection.secret_key] :
+      try(trimspace(value) != "", false)
+    ])
+    error_message = "s3_connection requires a non-empty endpoint, access_key, and secret_key."
+  }
+
+  validation {
+    condition = var.s3_connection == null ? true : (
+      alltrue([for bucket in values(var.s3_connection.buckets) : trimspace(bucket) != ""]) &&
+      length(distinct(values(var.s3_connection.buckets))) == 3
+    )
+    error_message = "s3_connection must use three distinct, non-empty bucket names."
+  }
 }
 
-variable "s3_access_key" {
-  description = "S3 access-key credential"
-  type        = string
-  sensitive   = true
-}
+variable "s3_provider" {
+  description = "An existing S3 provider application in the COS model or an offer from another model on the same controller. Set app_name or offer_url, not both; optionally specify the provider's relation_endpoint."
+  type = object({
+    app_name          = optional(string)
+    offer_url         = optional(string)
+    relation_endpoint = optional(string)
+  })
+  default = null
 
-variable "s3_secret_key" {
-  description = "S3 secret-key credential"
-  type        = string
-  sensitive   = true
-}
-
-variable "loki_bucket" {
-  description = "Loki bucket name"
-  type        = string
-  sensitive   = true
-  default     = "loki"
-}
-
-variable "mimir_bucket" {
-  description = "Mimir bucket name"
-  type        = string
-  sensitive   = true
-  default     = "mimir"
-}
-
-variable "tempo_bucket" {
-  description = "Tempo bucket name"
-  type        = string
-  sensitive   = true
-  default     = "tempo"
+  validation {
+    condition = var.s3_provider == null ? true : (
+      ((var.s3_provider.app_name != null) != (var.s3_provider.offer_url != null)) &&
+      alltrue([for value in values(var.s3_provider) : value == null ? true : trimspace(value) != ""])
+    )
+    error_message = "s3_provider requires exactly one of app_name or offer_url, and supplied fields must not be empty."
+  }
 }
 
 # -------------- # Application configurations --------------
@@ -271,12 +288,14 @@ variable "loki_coordinator" {
 
 variable "loki_worker" {
   type = object({
+    all_config                 = optional(map(string), {})
     backend_config             = optional(map(string), {})
     read_config                = optional(map(string), {})
     write_config               = optional(map(string), {})
     constraints                = optional(string, "arch=amd64")
     resources                  = optional(map(string), {})
     revision                   = optional(number, null)
+    all_storage_directives     = optional(map(string), {})
     backend_storage_directives = optional(map(string), {})
     read_storage_directives    = optional(map(string), {})
     write_storage_directives   = optional(map(string), {})
@@ -285,7 +304,7 @@ variable "loki_worker" {
     write_units                = optional(number, 3)
   })
   default     = {}
-  description = "Application configuration for all Loki Workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for all Loki Workers. The backend_*, read_*, and write_* settings apply only to distributed workers. all_config and all_storage_directives apply only to the all-role worker when monolithic is true. constraints, resources, and revision apply in both modes. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
 variable "mimir_coordinator" {
@@ -303,12 +322,14 @@ variable "mimir_coordinator" {
 
 variable "mimir_worker" {
   type = object({
+    all_config                 = optional(map(string), {})
     backend_config             = optional(map(string), {})
     read_config                = optional(map(string), {})
     write_config               = optional(map(string), {})
     constraints                = optional(string, "arch=amd64")
     resources                  = optional(map(string), {})
     revision                   = optional(number, null)
+    all_storage_directives     = optional(map(string), {})
     backend_storage_directives = optional(map(string), {})
     read_storage_directives    = optional(map(string), {})
     write_storage_directives   = optional(map(string), {})
@@ -317,7 +338,7 @@ variable "mimir_worker" {
     write_units                = optional(number, 3)
   })
   default     = {}
-  description = "Application configuration for all Mimir Workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for all Mimir Workers. The backend_*, read_*, and write_* settings apply only to distributed workers. all_config and all_storage_directives apply only to the all-role worker when monolithic is true. constraints, resources, and revision apply in both modes. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
 variable "opentelemetry_collector" {
@@ -357,7 +378,15 @@ variable "s3_integrator" {
     units              = optional(number, 1)
   })
   default     = {}
-  description = "Application configuration for all S3-integrators in coordinated workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for COS-managed S3 integrators. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+
+  validation {
+    condition = alltrue([
+      for key in ["endpoint", "bucket", "credentials", "access-key", "secret-key"] :
+      !contains(keys(var.s3_integrator.config), key)
+    ])
+    error_message = "Set S3 connection details and buckets through s3_connection, not s3_integrator.config."
+  }
 }
 
 variable "tempo_coordinator" {
@@ -375,6 +404,7 @@ variable "tempo_coordinator" {
 
 variable "tempo_worker" {
   type = object({
+    all_config                                  = optional(map(string), {})
     querier_config                              = optional(map(string), {})
     query_frontend_config                       = optional(map(string), {})
     ingester_config                             = optional(map(string), {})
@@ -384,6 +414,7 @@ variable "tempo_worker" {
     constraints                                 = optional(string, "arch=amd64")
     resources                                   = optional(map(string), {})
     revision                                    = optional(number, null)
+    all_storage_directives                      = optional(map(string), {})
     compactor_worker_storage_directives         = optional(map(string), {})
     distributor_worker_storage_directives       = optional(map(string), {})
     ingester_worker_storage_directives          = optional(map(string), {})
@@ -398,7 +429,7 @@ variable "tempo_worker" {
     query_frontend_units                        = optional(number, 3)
   })
   default     = {}
-  description = "Application configuration for all Tempo workers. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+  description = "Application configuration for all Tempo workers. The role-specific *_config, *_storage_directives, and *_units settings apply only to distributed workers. all_config and all_storage_directives apply only to the all-role worker when monolithic is true. constraints, resources, and revision apply in both modes. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
 }
 
 variable "traefik" {
@@ -413,4 +444,10 @@ variable "traefik" {
   })
   default     = {}
   description = "Application configuration for Traefik. For more details: https://registry.terraform.io/providers/juju/juju/latest/docs/resources/application"
+}
+
+variable "monolithic" {
+  description = "Deploy one single-unit worker with all roles for each of Loki, Mimir, and Tempo. Configure that worker with all_config and all_storage_directives on the corresponding loki_worker, mimir_worker, or tempo_worker input; distributed role settings are ignored. Shared worker constraints, resources, and revision still apply. Coordinators and other applications are unaffected. Switching modes replaces the worker applications."
+  type        = bool
+  default     = false
 }

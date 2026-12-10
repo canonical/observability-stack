@@ -6,7 +6,7 @@ This directory contains Terraform modules for automating the process of bootstra
 
 Make sure you have the following installed:
 
-- [Terraform](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli) >= v1.10.4
+- [Terraform](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/install-cli) >= v1.11 (required by COS)
 - [AWS CLI](https://github.com/aws/aws-cli) >= 2.26.7
 - [Juju](https://snapcraft.io/juju) >= 3.0.3
 - [Just](https://github.com/casey/just) >= 1.40.0
@@ -83,18 +83,11 @@ Set up the necessary infrastructure and Juju controller on AWS using the `aws-in
 
 2. [Deploy COS on the freshly created infra](../cos/README.md#deploy-cos-on-aws-eks)
 
-Use the output from step 1 to deploy COS on top of your provisioned infrastructure using the `cos` module.
+Use the output from step 1 to deploy COS on top of your provisioned infrastructure using the `cos` module. Map `s3_endpoint`, `s3_access_key`, and `s3_secret_key` to the corresponding `s3_connection` fields, and map the three bucket outputs to `s3_connection.buckets`. Keep the credentials private.
 
 #### Option 2: Automated via `just`
 
-Clone this repository and run the appropriate `just` command to fully automate the bootstrap process.
-This command handles:
-
-1. Bootstrapping the AWS infrastructure
-2. Piping all required input to deploy COS on top
-
-
-Create a `terraform.tfvars` file with the following content:
+Install [`jq`](https://jqlang.org/) and clone this repository. From the checkout, change to `terraform/aws-infra` and create a `terraform.tfvars` file with the following content:
 ```hcl
 region = "<your-aws-region>"
 # Add other optional variables below
@@ -102,7 +95,11 @@ cos_cloud_name = "<cos_cloud_name>"
 cos_controller_name = "<cos_controller_name>"
 cos_model_name = "<cos_model_name>"
 ```
-Then, run `just apply`
+Run `just apply`. No Terraform state is needed beforehand: the recipe initializes both modules, applies the AWS infrastructure first, then reads its new outputs to deploy COS. If infrastructure creation fails, COS is not applied.
+
+The two modules use separate state files. Both can contain credentials, so keep them private and preserve them for subsequent updates and `just destroy`. The destroy recipe removes COS before the infrastructure; the buckets are configured to delete their contents.
+
+If an apply fails, inspect the error and existing AWS and Juju resources before retrying. The bootstrap path is not covered by CI.
 
 ---
 

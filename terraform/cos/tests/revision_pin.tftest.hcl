@@ -1,9 +1,7 @@
 mock_provider "juju" {}
 
 variables {
-  s3_endpoint             = "foo"
-  s3_access_key           = "foo"
-  s3_secret_key           = "foo"
+  s3_connection           = { endpoint = "https://s3.example.com", access_key = "foo", secret_key = "foo" }
   postgresql_offer_url    = "admin/postgresql.database"
   grafana                 = { storage_directives = { "foo" = "1G" } }
   loki_worker             = { write_storage_directives = { "foo" = "1G" } }
@@ -172,7 +170,7 @@ run "no_pin_uses_datasource" {
   }
 
   assert {
-    condition     = local.revisions.s3_integrator == data.juju_charm.s3_integrator_info.revision
+    condition     = local.revisions.s3_integrator == data.juju_charm.s3_integrator_info[0].revision
     error_message = "s3_integrator revision should come from datasource when no pin is set"
   }
 

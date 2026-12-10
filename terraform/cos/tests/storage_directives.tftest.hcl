@@ -1,9 +1,7 @@
 mock_provider "juju" {}
 
 variables {
-  s3_endpoint          = "foo"
-  s3_access_key        = "foo"
-  s3_secret_key        = "foo"
+  s3_connection        = { endpoint = "https://s3.example.com", access_key = "foo", secret_key = "foo" }
   postgresql_offer_url = "admin/postgresql.database"
 }
 
@@ -97,6 +95,35 @@ run "warns_when_tempo_worker_ingester_storage_directives_unset" {
   expect_failures = [
     check.tempo_worker_ingester_storage_directives,
   ]
+}
+
+run "warns_when_monolithic_all_storage_directives_unset" {
+  command = plan
+
+  variables {
+    monolithic              = true
+    grafana                 = { storage_directives = { "foo" = "1G" } }
+    opentelemetry_collector = { storage_directives = { "foo" = "1G" } }
+  }
+
+  expect_failures = [
+    check.loki_worker_write_storage_directives,
+    check.mimir_worker_write_storage_directives,
+    check.tempo_worker_ingester_storage_directives,
+  ]
+}
+
+run "no_warning_when_monolithic_all_storage_directives_set" {
+  command = plan
+
+  variables {
+    monolithic              = true
+    grafana                 = { storage_directives = { "foo" = "1G" } }
+    opentelemetry_collector = { storage_directives = { "foo" = "1G" } }
+    loki_worker             = { all_storage_directives = { "foo" = "1G" } }
+    mimir_worker            = { all_storage_directives = { "foo" = "1G" } }
+    tempo_worker            = { all_storage_directives = { "foo" = "1G" } }
+  }
 }
 
 run "no_warning_when_all_storage_directives_set" {

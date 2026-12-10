@@ -46,9 +46,10 @@ Create a `cos-demo.tf` file as follows:
 To deploy COS in a new model named `cos`, run:
 
 ```bash
+juju add-model cos
 terraform init
 terraform apply -var="model=cos" \
-  -var="s3_endpoint=$IPADDR" \
+  -var="s3_endpoint=http://$IPADDR:8080" \
   -var="s3_secret_key=secret-key" \
   -var="s3_access_key=access-key"
 ```

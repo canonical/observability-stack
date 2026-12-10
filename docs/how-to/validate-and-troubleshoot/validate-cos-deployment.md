@@ -21,9 +21,8 @@ myst:
 
 ## Data
 
-- A dedicated s3-integrator charm per Loki, Mimir, Tempo.
-- S3 bucket names are set as a config option in the s3-integrator charms.
-- S3 buckets for Loki, Mimir, Tempo are not empty.
+- Loki, Mimir, and Tempo each have an S3 relation. With `s3_connection`, each has a dedicated integrator with its bucket name set in the charm config. With `s3_provider`, all three are related to the configured provider.
+- The S3 buckets used by Loki, Mimir, and Tempo are not empty.
 
 ## Alertmanager
 
