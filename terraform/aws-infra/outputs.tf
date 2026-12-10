@@ -27,3 +27,11 @@ output "s3_secret_key" {
 output "cos_model" {
   value = var.cos_model_name
 }
+
+output "cos_controller" {
+  value = var.cos_controller_name
+}
+
+output "cos_cloud" {
+  value = var.cos_cloud_name
+}

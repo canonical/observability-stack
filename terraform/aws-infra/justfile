@@ -1,32 +1,35 @@
 set quiet # Recipes are silent by default
 
+apply: apply_infra apply_cos
+
+destroy: destroy_cos destroy_infra
+
 init:
     terraform init
     terraform -chdir=../cos init
 
-apply: init apply_infra apply_cos
-
-destroy: destroy_cos destroy_infra
-
-apply_infra:
+apply_infra: init
     terraform apply
 
 apply_cos: (cos "apply")
 
-destroy_infra:
+destroy_infra: init
     terraform destroy
 
 destroy_cos: (cos "destroy")
 
 [private]
-cos action:
+cos action: init
     #!/usr/bin/env bash
     set -euo pipefail
+    # required($key) fails loudly instead of passing empty values to COS.
+    # On state created before the controller and cloud outputs existed, run
+    # 'just apply_infra' once to refresh the outputs.
+    required='def required($key):
+      .[$key].value | if type == "string" and length > 0 then . else error("Missing Terraform output: " + $key) end;'
+    outputs=$(terraform output -json)
     # Read the AWS state outputs and encode them as one COS input object.
-    s3_connection=$(terraform output -json | jq -ce '
-      def required($key):
-        .[$key].value | if type == "string" and length > 0 then . else error("Missing Terraform output: " + $key) end;
-      {
+    s3_connection=$(jq -ce "$required"'{
         endpoint: required("s3_endpoint"),
         access_key: required("s3_access_key"),
         secret_key: required("s3_secret_key"),
@@ -35,8 +38,28 @@ cos action:
             mimir: required("mimir_bucket"),
             tempo: required("tempo_bucket")
         }
-    }')
-    model_uuid=$(juju show-model "$(terraform output -raw cos_model)" --format=json | jq -er '.[]."model-uuid"')
+    }' <<<"$outputs")
+    controller=$(jq -er "$required"'required("cos_controller")' <<<"$outputs")
+    cloud=$(jq -er "$required"'required("cos_cloud")' <<<"$outputs")
+    model_name=$(jq -er "$required"'required("cos_model")' <<<"$outputs")
+
+    # The Juju Terraform provider targets the current controller, so refuse to
+    # deploy or destroy anywhere else.
+    current_controller=$(juju controllers --format=json | jq -er '."current-controller"')
+    if [[ "$current_controller" != "$controller" ]]; then
+        echo "Current Juju controller is '$current_controller', but this infrastructure uses '$controller'." >&2
+        echo "Run 'juju switch $controller' and re-run this recipe." >&2
+        exit 1
+    fi
+
+    # Resolve the model on that controller and confirm it sits on the EKS cloud
+    # created by this module, not on a same-named model elsewhere.
+    model_uuid=$(juju show-model "$controller:$model_name" --format=json | jq -er --arg cloud "$cloud" '
+      .[] | if .cloud != $cloud
+            then error("Model is on cloud " + .cloud + ", expected " + $cloud)
+            else ."model-uuid" end')
+
+    # Credentials travel in the environment, not in the process arguments.
     TF_VAR_s3_connection="$s3_connection" terraform -chdir=../cos {{ action }} \
         -var="model={uuid=\"$model_uuid\"}" \
         -var="risk=edge" \

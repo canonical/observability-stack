@@ -28,11 +28,11 @@ This is a Terraform module facilitating the deployment of the COS solution, usin
 | <a name="module_grafana"></a> [grafana](#module\_grafana) | git::https://github.com/canonical/grafana-k8s-operator//terraform?depth=1 | n/a |
 | <a name="module_istio_beacon"></a> [istio\_beacon](#module\_istio\_beacon) | git::https://github.com/canonical/service-mesh//charms/istio-beacon-k8s/terraform?depth=1 | n/a |
 | <a name="module_istio_ingress"></a> [istio\_ingress](#module\_istio\_ingress) | git::https://github.com/canonical/service-mesh//charms/istio-ingress-k8s/terraform?depth=1 | n/a |
-| <a name="module_loki"></a> [loki](#module\_loki) | git::https://github.com/canonical/loki-operators//terraform | 5252099a36170e882648aa823e2de5ae83fdf871 |
-| <a name="module_mimir"></a> [mimir](#module\_mimir) | git::https://github.com/canonical/mimir-operators//terraform | ef53f9dfce0f377c563f721aa127dc3156e5aac4 |
+| <a name="module_loki"></a> [loki](#module\_loki) | git::https://github.com/canonical/loki-operators//terraform?depth=1 | n/a |
+| <a name="module_mimir"></a> [mimir](#module\_mimir) | git::https://github.com/canonical/mimir-operators//terraform?depth=1 | n/a |
 | <a name="module_opentelemetry_collector"></a> [opentelemetry\_collector](#module\_opentelemetry\_collector) | git::https://github.com/canonical/opentelemetry-collector-k8s-operator//terraform?depth=1 | n/a |
 | <a name="module_ssc"></a> [ssc](#module\_ssc) | git::https://github.com/canonical/self-signed-certificates-operator//terraform?depth=1 | n/a |
-| <a name="module_tempo"></a> [tempo](#module\_tempo) | git::https://github.com/canonical/tempo-operators//terraform | a57fbbf72932aacd0b97fb86335b90adfde571af |
+| <a name="module_tempo"></a> [tempo](#module\_tempo) | git::https://github.com/canonical/tempo-operators//terraform?depth=1 | n/a |
 | <a name="module_traefik"></a> [traefik](#module\_traefik) | git::https://github.com/canonical/traefik-k8s-operator//terraform?depth=1 | n/a |
 
 ## Inputs
@@ -236,23 +236,47 @@ If you are forced to use Juju `< 3.6.11`, a workaround to this is to retry `terr
 > 
 > See [provision AWS infrastructure](../aws-infra/README.md)
 
-In order to deploy COS on AWS, update the `cloud` input of the `cos` module to `aws` and any S3 storage configurations:
+In order to deploy COS on AWS, set the `cloud` input of the `cos` module to `aws`, point `model` at the existing model's UUID, and pass the S3 connection including the three bucket names:
 
 ```hcl
+variable "cos_model_uuid" {
+  description = "UUID of the Juju model created by the AWS bootstrap."
+  type        = string
+}
+
+variable "s3_connection" {
+  description = "S3 endpoint, credentials, and bucket names from the aws-infra outputs."
+  type = object({
+    endpoint   = string
+    access_key = string
+    secret_key = string
+    buckets = object({
+      loki  = string
+      mimir = string
+      tempo = string
+    })
+  })
+  sensitive = true
+}
+
 module "cos" {
   source = "git::https://github.com/canonical/observability-stack//terraform/cos"
   cloud  = "aws"
+  model  = { uuid = var.cos_model_uuid }
 
-  s3_connection = {
-    endpoint   = "https://s3.example.com"
-    access_key = var.s3_access_key
-    secret_key = var.s3_secret_key
-  }
+  s3_connection = var.s3_connection
+
+  # Scaling Grafana beyond one unit requires postgresql_offer_url.
+  grafana = { units = 1 }
 }
 ```
 
-Then, use terraform to deploy the module:
+Then, use terraform to deploy the module. The Juju provider targets the current controller, so make sure the bootstrapped controller is selected:
 ```bash
+juju switch cos-controller
+export TF_VAR_cos_model_uuid="$(juju show-model cos-controller:cos --format=json | jq -er '.[]."model-uuid"')"
+# Read this from the root module that called aws-infra; it contains credentials.
+export TF_VAR_s3_connection="$(terraform -chdir=<aws-infra-root> output -json s3_connection)"
 terraform init
 terraform apply
 ```
