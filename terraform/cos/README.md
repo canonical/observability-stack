@@ -236,47 +236,23 @@ If you are forced to use Juju `< 3.6.11`, a workaround to this is to retry `terr
 > 
 > See [provision AWS infrastructure](../aws-infra/README.md)
 
-In order to deploy COS on AWS, set the `cloud` input of the `cos` module to `aws`, point `model` at the existing model's UUID, and pass the S3 connection including the three bucket names:
+In order to deploy COS on AWS, update the `cloud` input of the `cos` module to `aws` and any S3 storage configurations:
 
 ```hcl
-variable "cos_model_uuid" {
-  description = "UUID of the Juju model created by the AWS bootstrap."
-  type        = string
-}
-
-variable "s3_connection" {
-  description = "S3 endpoint, credentials, and bucket names from the aws-infra outputs."
-  type = object({
-    endpoint   = string
-    access_key = string
-    secret_key = string
-    buckets = object({
-      loki  = string
-      mimir = string
-      tempo = string
-    })
-  })
-  sensitive = true
-}
-
 module "cos" {
   source = "git::https://github.com/canonical/observability-stack//terraform/cos"
   cloud  = "aws"
-  model  = { uuid = var.cos_model_uuid }
 
-  s3_connection = var.s3_connection
-
-  # Scaling Grafana beyond one unit requires postgresql_offer_url.
-  grafana = { units = 1 }
+  s3_connection = {
+    endpoint   = "https://s3.example.com"
+    access_key = var.s3_access_key
+    secret_key = var.s3_secret_key
+  }
 }
 ```
 
-Then, use terraform to deploy the module. The Juju provider targets the current controller, so make sure the bootstrapped controller is selected:
+Then, use terraform to deploy the module:
 ```bash
-juju switch cos-controller
-export TF_VAR_cos_model_uuid="$(juju show-model cos-controller:cos --format=json | jq -er '.[]."model-uuid"')"
-# Read this from the root module that called aws-infra; it contains credentials.
-export TF_VAR_s3_connection="$(terraform -chdir=<aws-infra-root> output -json s3_connection)"
 terraform init
 terraform apply
 ```
