@@ -12,7 +12,13 @@ Feature: Log collection
       | application  |
       | alertmanager |
       | grafana      |
-      | loki         |
-      | mimir        |
       | otelcol      |
-      | tempo        |
+
+    # FIXME: With an external CA, these can't trust Traefik's certificate, so their logs never
+    # arrive. See https://github.com/canonical/observability-stack/issues/621
+    @xfail_with_external_ca
+    Examples:
+      | application |
+      | loki        |
+      | mimir       |
+      | tempo       |
