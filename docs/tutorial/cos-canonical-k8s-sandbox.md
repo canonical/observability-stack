@@ -35,7 +35,7 @@ and configure RadosGW to listen on port 8080 ([doc](https://canonical.com/ceph/d
 
 ## Deploy COS using Terraform
 
-In a checkout of `observability-stack`, use the following fixture. Its local module path is relative to `tests/integration/cos/tls_internal`.
+Create a `cos-demo.tf` file as follows:
 
 ```{literalinclude} /../tests/integration/cos/tls_internal/track-dev.tf
     :language: hcl
@@ -47,11 +47,8 @@ To deploy COS in a new model named `cos`, run:
 
 ```bash
 juju add-model cos
-scratch=$(mktemp -d tests/integration/cos/sandbox.XXXXXX)
-cp tests/integration/cos/tls_internal/track-dev.tf "$scratch/main.tf"
-terraform -chdir="$scratch" init
-terraform -chdir="$scratch" apply \
-  -var="model=cos" \
+terraform init
+terraform apply -var="model=cos" \
   -var="s3_endpoint=http://$IPADDR:8080" \
   -var="s3_secret_key=secret-key" \
   -var="s3_access_key=access-key"
