@@ -76,7 +76,7 @@ module "istio_ingress" {
 }
 
 module "loki" {
-  source = "git::https://github.com/canonical/loki-operators//terraform?ref=5252099a36170e882648aa823e2de5ae83fdf871"
+  source = "git::https://github.com/canonical/loki-operators//terraform?depth=1"
 
   anti_affinity                    = var.anti_affinity
   base                             = local.bases.o11y
@@ -105,7 +105,7 @@ module "loki" {
 }
 
 module "mimir" {
-  source = "git::https://github.com/canonical/mimir-operators//terraform?ref=ef53f9dfce0f377c563f721aa127dc3156e5aac4"
+  source = "git::https://github.com/canonical/mimir-operators//terraform?depth=1"
 
   anti_affinity                    = var.anti_affinity
   base                             = local.bases.o11y
@@ -163,7 +163,7 @@ module "ssc" {
 }
 
 module "tempo" {
-  source = "git::https://github.com/canonical/tempo-operators//terraform?ref=a57fbbf72932aacd0b97fb86335b90adfde571af"
+  source = "git::https://github.com/canonical/tempo-operators//terraform?depth=1"
 
   anti_affinity                    = var.anti_affinity
   base                             = local.bases.o11y
