@@ -438,17 +438,17 @@ So to read the internal logs of one specific app or unit:
 
 Details such as *which* collector component emitted a log (`otelcol.component.id`), its kind, and
 the signal it was processing (`logs` / `metrics` / `traces`) are rendered into the log line as
-`logfmt`, *not* promoted to indexed labels. Extract them at query time with the `logfmt` parser
-(dots in the key become underscores):
+JSON, *not* promoted to indexed labels. Extract them at query time with the `json` parser
+(nested keys are joined with underscores, and dots in a key become underscores):
 
 ```text
-{job="otelcol-internal"} | logfmt | instrumentation_scope_attribute_otelcol_component_id=`prometheus/metrics-endpoint/otelcol/0`
+{job="otelcol-internal"} | json | instrumentation_scope_attributes_otelcol_component_id=`prometheus/metrics-endpoint/otelcol/0`
 ```
 
 or, to filter by signal:
 
 ```text
-{job="otelcol-internal"} | logfmt | instrumentation_scope_attribute_otelcol_signal=`metrics`
+{job="otelcol-internal"} | json | instrumentation_scope_attributes_otelcol_signal=`metrics`
 ```
 
 In Grafana Explore you can also click any parsed field under a log line and choose *"Filter for
